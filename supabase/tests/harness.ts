@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { moddatetime } from "@electric-sql/pglite/contrib/moddatetime";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 
 const MIGRATIONS = fileURLToPath(new URL("../migrations", import.meta.url));
 
@@ -59,7 +60,7 @@ export function database(): Promise<PGlite> {
 }
 
 async function start(): Promise<PGlite> {
-  const db = await PGlite.create({ extensions: { moddatetime } });
+  const db = await PGlite.create({ extensions: { moddatetime, unaccent } });
   await db.exec(SUPABASE_STUB);
   const files = existsSync(MIGRATIONS) ? readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort() : [];
   for (const file of files) {

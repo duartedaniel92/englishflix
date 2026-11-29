@@ -56,7 +56,9 @@ describe("guardas gerais", () => {
       "private.can_study",
       "private.is_admin",
       "public.record_progress",
+      "public.start_exam",
       "public.start_track",
+      "public.submit_exam",
       "public.submit_quiz",
     ]);
   });
