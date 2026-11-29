@@ -1,11 +1,11 @@
 # MEMORY — EnglishFlix
 
-Atualização: 27/11/2026. Status: Fase 0 (fundação) em andamento.
+Atualização: 28/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicada; falta a PR 1b).
 
 ## Estado atual
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
-- **Fase 1 em andamento**, branch `feat/fase-1a-esquema-rls` (PR 1a: esquema, RLS, harness de testes e CI do banco). Depois vem a PR 1b (funções). Ver [TASKS.md](TASKS.md).
+- **Fase 1 em andamento.** A PR 1a (esquema, RLS, harness de testes e CI do banco) foi mesclada em 28/11 ([#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e aplicada no projeto de dev. Próxima: PR 1b (funções, F1.7 a F1.11) na branch `feat/fase-1b-funcoes`. Ver [TASKS.md](TASKS.md).
 
 ## Decisões
 
@@ -29,15 +29,16 @@ Atualização: 27/11/2026. Status: Fase 0 (fundação) em andamento.
 
 ## Pendências e retomada
 
-- 27/11: o `winget install` falhou com `0x80080008` porque o serviço AppX do Windows travou; resolveu reiniciando. Instalados: gitleaks 8.30.1 (pasta do pacote no PATH do usuário) e Docker Desktop 4.100.1.
+- 27/11: o `winget install` falhou com `0x80080008` porque o serviço AppX do Windows travou; resolveu reiniciando. Instalados: gitleaks 8.30.1 (pasta do pacote no PATH do usuário) e Docker Desktop 4.100.1 (removido depois: em 28/11 não estava mais instalado).
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: seguir o plano da Fase 1 (tarefas F1.1 a F1.11 em [TASKS.md](TASKS.md)). Antes do merge da PR 1a, o autor recria o projeto Supabase em São Paulo e cadastra o segredo `SUPABASE_DB_URL` (URI do session pooler) no GitHub.
+- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)) e seguir a PR 1b (F1.7 a F1.11).
+- Dependabot aberto em 28/11: [#3](https://github.com/duartedaniel92/englishflix/pull/3) (ESLint 10) tem CI verde, mas antes do merge falta provar com violações de propósito que o piso do ESLint continua barrando; [#4](https://github.com/duartedaniel92/englishflix/pull/4) (TypeScript 7) quebra no `npm ci` porque o `typescript-eslint` ainda não aceita o 7. Esperar.
 - Produção: só o domínio `englishflix-pearl.vercel.app` é público; os endereços longos de deploy pedem login da Vercel (esperado).
 - Vercel: projeto `englishflix` (`prj_75oI0hLlUVYmTV8cMuEae16l9CtC`) no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`, Node 26.x, região `iad1`. O conector consegue ler projeto e deploys, mas não criar projeto.
-- Supabase: organização "Portifolio Duarte" no limite do plano gratuito (2 projetos ativos). O projeto `englishflix` em us-east-2 (ref `kqqktrplaylqhevdldtk`, vazio) será trocado por um em `sa-east-1` (ADR 0004).
-- Máquina de desenvolvimento: Celeron N4020 (2 núcleos), 3,7 GB de RAM, disco C: com cerca de 2 GB livres. Rodar um processo pesado por vez e evitar ferramentas que exigem Docker ou muita RAM.
+- Supabase: organização "Portifolio Duarte" no limite do plano gratuito (2 projetos ativos). Projeto de dev: `englishflix-sp` em sa-east-1 (ref `tzjtoaeweywqbippiylv`), com as migrations da PR 1a desde 28/11 (ADR 0004). O `englishflix` de Ohio (ref `kqqktrplaylqhevdldtk`, vazio) está pausado; apagá-lo é opcional.
+- Máquina de desenvolvimento: Celeron N4020 (2 núcleos), 3,7 GB de RAM, disco C: de 117 GB (10,4 GB livres depois da limpeza de 28/11; a paginação ocupa 8,8 GB porque falta RAM). Rodar um processo pesado por vez e evitar ferramentas que exigem Docker ou muita RAM.
 - 27/11: o conector da Vercel (MCP) recebeu 403 ao criar projeto no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`. Ele serve para consultar, mas a criação foi feita pelo painel.
 - Se o `npx ruflo` falhar com ENOENT no `package.json` de `npm-cache\_npx\<hash>`, apagar essa pasta: é um download interrompido (aconteceu quando a sessão caiu).
 - Abrir na Fase 2: ADR de CSP (nonce) e direção visual (`impeccable`).
@@ -65,6 +66,8 @@ Atualização: 27/11/2026. Status: Fase 0 (fundação) em andamento.
 - 27/11/2026: o primeiro `npm install` (358 pacotes) levou 31 minutos. Juntar dependências num único install.
 - 27/11/2026: o `create-next-app` 16.4.6 com `--yes` liga `cacheComponents` e `partialPrefetching` por padrão e usa `@tailwindcss/turbopack` em vez de PostCSS.
 - 27/11/2026: a doc instalada (`content-security-policy.md`) confirma que nonce exige renderização dinâmica e que PPR é incompatível com CSP de nonce; cita SRI (experimental) como alternativa que mantém páginas estáticas, a avaliar no ADR da Fase 2. A doc chama o modelo sem Cache Components de "Previous Model": suportado, mas não é a direção do framework. `partialPrefetching` só funciona com `cacheComponents`.
+- 28/11/2026: o disco C: chegou a 4 MB livres, e a sessão anterior tinha travado nesse estado. Os caches de npm, npx, uv, pip, pnpm e bun somavam cerca de 14 GB. Lição: no início de cada sessão, conferir o espaço livre (`Get-PSDrive C`); abaixo de 2 GB, limpar caches antes de rodar npm, build ou testes. O `npm cache clean` não apaga a pasta `_npx` (3,45 GB aqui, com cópias repetidas de ferramentas), e o `uv cache clean` espera o `chroma-mcp`, aberto pelo serviço do claude-mem (`bun worker-service.cjs --daemon`), que continua rodando com o VS Code fechado. Rodar logo depois de reiniciar, antes de abrir o VS Code.
+- 28/11/2026: o `deploy-banco` falhou três vezes com `28P01` (senha recusada) no session pooler de São Paulo. O workflow não mudou entre as tentativas e passou depois que o autor regravou o segredo (13:38 UTC), então o problema estava na credencial (o valor do segredo ou uma senha ainda não propagada no pooler), não no CI. Lição: `28P01` no pooler é a senha ou a URI; testar a URI na máquina (`npx supabase db push --remote=<URI> --dry-run`) antes de gravá-la, resetar a senha no projeto certo (`englishflix-sp`) e não deixar os colchetes do modelo `[YOUR-PASSWORD]`.
 - 27/11/2026: Vitest 5.1.2 no Windows não roda nenhum teste se o terminal abrir em `c:` minúsculo (o VS Code abre assim): o caminho vira `c:` de um lado e `C:` do outro, e o Vitest se carrega duas vezes ("failed to find the current suite"). `resolve.preserveSymlinks` **não** resolveu. Solução: `npm test` chama `scripts/vitest.mjs`, que roda o Vitest a partir de `realpathSync.native` (caminho canônico). Usar `npm test`, não `npx vitest`, nesses terminais.
 - 27/11/2026: revisão (ponytail-review) das mudanças da T4/T6: a trava de segredo passou do runtime para o build; regra de teste pulado ampliada (`skipIf`, `runIf`, `fail`, `fails`); scripts faltantes adicionados; linhas redundantes removidas.
 - 27/11/2026: o `shadcn init` (CLI 4.23) troca `clsx` + `tailwind-merge` pelo pacote `cn` (oficial, do autor do shadcn) e espera a fonte em `--font-sans`. O layout do `create-next-app` usava `--font-geist-sans`, e a fonte caía no padrão do navegador até a variável ser renomeada. As dependências instaladas por antecipação e não usadas (`clsx`, `tailwind-merge`, `lucide-react`) foram removidas. Lição: deixar o CLI instalar o que ele usa.

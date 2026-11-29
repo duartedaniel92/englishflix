@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fase 0 concluída; Fase 1 em andamento. Atualização: 27/11/2026.
+Status: Fase 0 concluída; Fase 1 em andamento. Atualização: 28/11/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -9,7 +9,7 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | Fase | Objetivo | Aceite | Status |
 | --- | --- | --- | --- |
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
-| 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Em andamento (PR 1a: esquema e RLS; PR 1b: funções) |
+| 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Em andamento: PR 1a (esquema e RLS) mesclada e aplicada em São Paulo; falta a PR 1b (funções) |
 | 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | A fazer |
 | 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | A fazer |
 | 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
@@ -41,19 +41,18 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | F1.3 | Catálogo com RLS e `audit_log` | M | F1.2 | Concluída | 27/11: rascunho invisível ao aluno; escrita só do admin, auditada |
 | F1.4 | Questões e gabaritos | M | F1.3 | Concluída | 27/11: aluno vê zero linhas de gabarito e do banco da prova |
 | F1.5 | Dados do aluno com privilégio de coluna | G | F1.4 | Concluída | 27/11: A não vê B em nenhuma tabela; nota, XP e estado de temporada sem escrita direta |
-| F1.6 | Dados de referência, CI do banco, deploy pelo CI, ADRs 0003 e 0004, `CONSTRAINTS.md` | M | F1.5 | Em revisão | 27/11: guardas provados contra violação de propósito; os jobs `banco` e `deploy-banco` só rodam no GitHub |
+| F1.6 | Dados de referência, CI do banco, deploy pelo CI, ADRs 0003 e 0004, `CONSTRAINTS.md` | M | F1.5 | Concluída | 27/11: guardas provados contra violação de propósito. 28/11: PR #5 mesclado (`c29acba`); o `deploy-banco` aplicou as 5 migrations no `englishflix-sp` (23 tabelas, todas com RLS); advisors de segurança sem alerta; de performance, só 17 INFO de índice sem uso (banco vazio) |
 | F1.7 | `award_xp` e `touch_streak` | P | PR 1a | A fazer | Fuso de São Paulo nas bordas do dia |
 | F1.8 | `start_track`, `record_progress`, `submit_quiz` | M | F1.7 | A fazer | Progresso limitado pelo tempo real; conclusão exige quiz |
 | F1.9 | `start_exam`, `submit_exam`, `unlock_next_season` | G | F1.8 | A fazer | Nenhuma rota pula temporada nem lê gabarito |
 | F1.10 | `export_my_data`, `delete_my_account` | P | F1.9 | A fazer | Exporta só o próprio; apaga em cascata |
-| F1.11 | Deploy no projeto de dev e advisors sem alerta crítico | P | PR 1b + projeto em São Paulo | A fazer | `deploy-banco` verde; `get_advisors` sem ERROR |
+| F1.11 | Deploy no projeto de dev e advisors sem alerta crítico | P | PR 1b | A fazer | `deploy-banco` verde; `get_advisors` sem ERROR |
 
 ## Bloqueios
 
 | Bloqueio | Quem resolve | Próximo passo |
 | --- | --- | --- |
-| Disco C: com 2,1 GB livres (risco para install, build e Playwright) | Autor | O Docker Desktop não é mais usado (ADR 0002) e ocupa 3,9 GB: desinstalar libera espaço |
-| Projeto Supabase em São Paulo e segredo `SUPABASE_DB_URL` (necessários antes do merge da PR 1a) | Autor | Apagar o projeto vazio de Ohio, criar o novo em South America (São Paulo) e cadastrar a URI do session pooler como segredo no GitHub |
+| Disco C: com 10,4 GB livres (91% cheio) depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
 
 ## Evidências e histórico
 
@@ -61,3 +60,4 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 - 27/11/2026: aceite da Fase 0 cumprido. CI verde no primeiro push do [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) e preview da Vercel respondendo 200. Falta a revisão do autor e o merge (com merge commit, para preservar o histórico).
 - 27/11/2026: Fase 0 concluída. [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado (`8a1bb06`); produção pública em <https://englishflix-pearl.vercel.app> (200 sem login). Primeiro PR do Dependabot ([#2](https://github.com/duartedaniel92/englishflix/pull/2), correções de react e tailwind) mesclado com CI verde.
 - 27/11/2026: plano da Fase 1 aprovado (região São Paulo, só a estrutura do B1, revisão da prova sem a resposta certa, deploy das migrations pelo CI).
+- 28/11/2026: PR 1a ([#5](https://github.com/duartedaniel92/englishflix/pull/5)) mesclada (`c29acba`). O `deploy-banco` falhou três vezes com `28P01` (senha recusada pelo session pooler) até o autor regravar o segredo `SUPABASE_DB_URL`; na quarta tentativa aplicou as 5 migrations no `englishflix-sp` (sa-east-1).
