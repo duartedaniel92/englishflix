@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fase 0 concluída; Fase 1 em andamento. Atualização: 29/11/2026.
+Status: Fases 0 e 1 concluídas; Fase 2 a planejar. Atualização: 29/11/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -9,7 +9,7 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | Fase | Objetivo | Aceite | Status |
 | --- | --- | --- | --- |
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
-| 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Em andamento: PR 1a (esquema e RLS) mesclada e aplicada em São Paulo; PR 1b (funções) enviada para revisão no GitHub |
+| 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Concluída em 29/11: PRs [#5](https://github.com/duartedaniel92/englishflix/pull/5) e [#6](https://github.com/duartedaniel92/englishflix/pull/6) mescladas e aplicadas em São Paulo; advisors sem ERROR; regras provadas também no banco remoto |
 | 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | A fazer |
 | 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | A fazer |
 | 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
@@ -42,17 +42,17 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | F1.4 | Questões e gabaritos | M | F1.3 | Concluída | 27/11: aluno vê zero linhas de gabarito e do banco da prova |
 | F1.5 | Dados do aluno com privilégio de coluna | G | F1.4 | Concluída | 27/11: A não vê B em nenhuma tabela; nota, XP e estado de temporada sem escrita direta |
 | F1.6 | Dados de referência, CI do banco, deploy pelo CI, ADRs 0003 e 0004, `CONSTRAINTS.md` | M | F1.5 | Concluída | 27/11: guardas provados contra violação de propósito. 28/11: PR #5 mesclado (`c29acba`); o `deploy-banco` aplicou as 5 migrations no `englishflix-sp` (23 tabelas, todas com RLS); advisors de segurança sem alerta; de performance, só 17 INFO de índice sem uso (banco vazio) |
-| F1.7 | `award_xp` e `touch_streak` | P | PR 1a | Em revisão | 29/11: XP pelo `xp_config`, uma vez por ação; streak pelo dia de São Paulo (23h30 e 0h30 viram dias diferentes) |
-| F1.8 | `start_track`, `record_progress`, `submit_quiz` | M | F1.7 | Em revisão | 29/11: assistido limitado a 2× o tempo real + 30 s, sobre o total; conclusão exige o quiz quando o episódio tem quiz; XP e streak uma vez |
-| F1.9 | `start_exam`, `submit_exam`, `unlock_next_season` | G | F1.8 | Em revisão | 29/11: elegibilidade, sorteio sem gabarito, retomada, lacuna normalizada, 2 min de tolerância, espera (inclusive deixando vencer), desbloqueio entre níveis, XP e medalha. Na revisão: nota arredondada para baixo e sorteio só com gabarito válido |
-| F1.10 | `export_my_data`, `delete_my_account` | P | F1.9 | Em revisão | 29/11: exporta só o próprio, também para o admin; exclusão em cascata. Corrigido o gatilho de auditoria que barrava a exclusão de quem denunciou vídeo |
-| F1.11 | Deploy no projeto de dev e advisors sem alerta crítico | P | PR 1b | A fazer | `deploy-banco` verde; `get_advisors` sem ERROR |
+| F1.7 | `award_xp` e `touch_streak` | P | PR 1a | Concluída | 29/11: XP pelo `xp_config`, uma vez por ação; streak pelo dia de São Paulo (23h30 e 0h30 viram dias diferentes) |
+| F1.8 | `start_track`, `record_progress`, `submit_quiz` | M | F1.7 | Concluída | 29/11: assistido limitado a 2× o tempo real + 30 s, sobre o total; conclusão exige o quiz quando o episódio tem quiz; XP e streak uma vez |
+| F1.9 | `start_exam`, `submit_exam`, `unlock_next_season` | G | F1.8 | Concluída | 29/11: elegibilidade, sorteio sem gabarito, retomada, lacuna normalizada, 2 min de tolerância, espera (inclusive deixando vencer), desbloqueio entre níveis, XP e medalha. Na revisão: nota arredondada para baixo e sorteio só com gabarito válido |
+| F1.10 | `export_my_data`, `delete_my_account` | P | F1.9 | Concluída | 29/11: exporta só o próprio, também para o admin; exclusão em cascata. Corrigido o gatilho de auditoria que barrava a exclusão de quem denunciou vídeo |
+| F1.11 | Deploy no projeto de dev e advisors sem alerta crítico | P | PR 1b | Concluída | 29/11: `deploy-banco` verde (4 migrations em 30 s) e `db advisors --remote` sem alerta. `get_advisors`: segurança sem ERROR, com 1 WARN aceito (lint 0029 nas 6 RPCs `SECURITY DEFINER` do aluno, ver [ARCHITECTURE](ARCHITECTURE.md)); performance só com os 17 INFO de índice sem uso. No remoto, com JWT de aluno: 0 gabaritos e 0 questões do banco visíveis, `private.award_xp` negado (`42501`), prova bloqueada sem a temporada liberada e corrigida sem revelar a resposta (dados de teste desfeitos ao fim). Pela API, o schema `private` não é exposto (406) e o visitante não lê gabarito (401) |
 
 ## Bloqueios
 
 | Bloqueio | Quem resolve | Próximo passo |
 | --- | --- | --- |
-| Disco C: com 10,4 GB livres (91% cheio) depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
+| Disco C: com 10,1 GB livres em 29/11 (91% cheio), depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
 
 ## Evidências e histórico
 
@@ -63,3 +63,4 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 - 28/11/2026: PR 1a ([#5](https://github.com/duartedaniel92/englishflix/pull/5)) mesclada (`c29acba`). O `deploy-banco` falhou três vezes com `28P01` (senha recusada pelo session pooler) até o autor regravar o segredo `SUPABASE_DB_URL`; na quarta tentativa aplicou as 5 migrations no `englishflix-sp` (sa-east-1).
 - 29/11/2026: PR 1b implementada na branch `feat/fase-1b-funcoes`: 4 migrations, um commit por tarefa, `npm run check` verde (62 testes). Cada teste novo também foi rodado contra uma violação de propósito (a regra removida da migration) e ficou vermelho.
 - 29/11/2026: revisão antes do push, com o ok do autor para push e PR. Duas correções na prova, cada uma com o teste vermelho antes (nota arredondada para baixo; sorteio só com gabarito válido para o tipo); `npm run check` verde com 64 testes. No projeto de dev, confirmado que os privilégios padrão do Supabase não dão execute ao visitante nas funções que as migrations criam: só `postgres` e `service_role`, e o `authenticated` recebe só o que a migration concede.
+- 29/11/2026: PR 1b ([#6](https://github.com/duartedaniel92/englishflix/pull/6)) mesclada (`5fffc44`), com CI verde na PR e na `main`; o `deploy-banco` aplicou as 4 migrations no `englishflix-sp`. F1.11 cumprida (evidências na tabela acima). **Fase 1 concluída.**

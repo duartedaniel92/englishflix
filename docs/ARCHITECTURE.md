@@ -74,6 +74,8 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 
 **Erros das funções:** exceção com um código em inglês na mensagem: `not_authenticated`, `track_unavailable`, `episode_unavailable`, `quiz_unavailable`, `season_locked`, `exam_in_progress`, `exam_cooldown`, `exam_not_eligible`, `exam_unavailable`, `attempt_not_open`. O app traduz para o contrato único `{ code, message }`, em PT-BR e sem vazar detalhe interno. Uma tentativa vencida bloqueia a próxima (`exam_in_progress`) até o app enviá-la com `submit_exam`, que corrige o rascunho salvo a tempo.
 
+**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 6 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
+
 Listas paginadas por cursor (Fase 4).
 
 ## Segurança e integrações

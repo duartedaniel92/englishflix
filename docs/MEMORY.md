@@ -1,11 +1,12 @@
 # MEMORY — EnglishFlix
 
-Atualização: 29/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicada; PR 1b revisada e enviada para revisão no GitHub).
+Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, com plano a aprovar.
 
 ## Estado atual
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
-- **Fase 1 em andamento.** A PR 1a (esquema, RLS, harness de testes e CI do banco) foi mesclada em 28/11 ([#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e aplicada no projeto de dev. A PR 1b (funções, F1.7 a F1.10) está na branch `feat/fase-1b-funcoes`: o autor deu o ok para push e PR em 29/11, e a revisão antes do push corrigiu duas falhas da prova. Depois do merge vem a F1.11 (deploy, advisors e prova no remoto). Ver [TASKS.md](TASKS.md).
+- **Fase 1 concluída** em 29/11. A PR 1a (esquema, RLS, harness de testes e CI do banco; [#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e a PR 1b (funções; [#6](https://github.com/duartedaniel92/englishflix/pull/6), `5fffc44`) estão mescladas e aplicadas no projeto de dev. A F1.11 provou as regras também no banco remoto. Ver [TASKS.md](TASKS.md).
+- **Próxima: Fase 2** (auth e conta), com plano curto aprovado pelo autor antes de codar. Os docs que fecham a Fase 1 são o primeiro commit da branch `feat/fase-2-auth`, como os do merge da 1a foram o primeiro da 1b.
 
 ## Decisões
 
@@ -28,6 +29,7 @@ Atualização: 29/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 | 29/11/2026 | `export_my_data` com `security invoker` e o e-mail tirado do JWT | O RLS vira uma segunda rede; o aluno não lê `auth.users` | — | Migration `account` |
 | 29/11/2026 | A nota da prova arredonda para baixo (`floor`) | Com `round`, 2 de 3 (66,7%) virava 67 e passava com mínimo de 67; 23 de 33 (69,7%) passava com 70 | Nota e aprovação sempre coerentes; com 20 questões (padrão), nada muda | Migration `exam` |
 | 29/11/2026 | O sorteio da prova só usa questão com gabarito válido para o tipo: lacuna com respostas aceitas; múltipla escolha e listening com uma opção que existe | O banco aceita gabarito na forma errada, e nenhuma resposta acertaria essa questão | Questão inválida sai do sorteio sem aviso: o painel precisa mostrar isso (Fase 3) | Migration `exam` |
+| 29/11/2026 | Advisor 0029 (WARN) aceito nas 6 RPCs `SECURITY DEFINER` do aluno | O aluno precisa chamá-las, e elas gravam colunas que ele não grava direto; cada uma valida sessão e regra por dentro | Não revogar o `execute` para silenciar o aviso | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 ## Preferências confirmadas
 
@@ -40,15 +42,15 @@ Atualização: 29/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)). PR 1b no GitHub: acompanhar o CI (`quality`, `banco`, `secrets`) e a revisão; merge e deploy só com o ok do autor; depois do merge, F1.11.
+- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)). A Fase 1 terminou; o próximo passo é o plano curto da Fase 2 para o autor aprovar. A branch local `feat/fase-2-auth` tem só o commit de docs que fecha a Fase 1 (sem push).
 - Pergunta aberta ao autor (29/11): hoje toda prova enviada rende o XP de `exam` (20), inclusive a reprovada, e passar rende também o de `season` (100). O prompt diz "Passou: ganha XP"; confirmar se a reprovada deve render XP.
 - Fase 3: ao publicar uma temporada, liberá-la para quem concluiu a anterior. Hoje só passar na prova libera a próxima, e quem terminar o conteúdo disponível não recebe a temporada publicada depois. No painel, criar a questão de quiz junto com o gabarito: questão sem gabarito deixa o quiz indisponível e trava a conclusão do episódio. Validar o gabarito contra o tipo e as opções (no quiz, uma opção que não existe nunca é acertada) e mostrar quantas questões da prova são válidas, porque o sorteio ignora as inválidas. Não oferecer exclusão no `xp_config`: o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
 - Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
 - Dependabot aberto em 28/11: [#3](https://github.com/duartedaniel92/englishflix/pull/3) (ESLint 10) tem CI verde, mas antes do merge falta provar com violações de propósito que o piso do ESLint continua barrando; [#4](https://github.com/duartedaniel92/englishflix/pull/4) (TypeScript 7) quebra no `npm ci` porque o `typescript-eslint` ainda não aceita o 7. Esperar.
 - Produção: só o domínio `englishflix-pearl.vercel.app` é público; os endereços longos de deploy pedem login da Vercel (esperado).
 - Vercel: projeto `englishflix` (`prj_75oI0hLlUVYmTV8cMuEae16l9CtC`) no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`, Node 26.x, região `iad1`. O conector consegue ler projeto e deploys, mas não criar projeto.
-- Supabase: organização "Portifolio Duarte" no limite do plano gratuito (2 projetos ativos). Projeto de dev: `englishflix-sp` em sa-east-1 (ref `tzjtoaeweywqbippiylv`), com as migrations da PR 1a desde 28/11 (ADR 0004). O `englishflix` de Ohio (ref `kqqktrplaylqhevdldtk`, vazio) está pausado; apagá-lo é opcional.
-- Máquina de desenvolvimento: Celeron N4020 (2 núcleos), 3,7 GB de RAM, disco C: de 117 GB (10,4 GB livres depois da limpeza de 28/11; a paginação ocupa 8,8 GB porque falta RAM). Rodar um processo pesado por vez e evitar ferramentas que exigem Docker ou muita RAM.
+- Supabase: organização "Portifolio Duarte" no limite do plano gratuito (2 projetos ativos). Projeto de dev: `englishflix-sp` em sa-east-1 (ref `tzjtoaeweywqbippiylv`), com as 9 migrations das PRs 1a (28/11) e 1b (29/11) (ADR 0004). O `englishflix` de Ohio (ref `kqqktrplaylqhevdldtk`, vazio) está pausado; apagá-lo é opcional.
+- Máquina de desenvolvimento: Celeron N4020 (2 núcleos), 3,7 GB de RAM, disco C: de 117 GB (10,1 GB livres em 29/11; a paginação ocupa 8,8 GB porque falta RAM). Rodar um processo pesado por vez e evitar ferramentas que exigem Docker ou muita RAM.
 - 27/11: o conector da Vercel (MCP) recebeu 403 ao criar projeto no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`. Ele serve para consultar, mas a criação foi feita pelo painel.
 - Se o `npx ruflo` falhar com ENOENT no `package.json` de `npm-cache\_npx\<hash>`, apagar essa pasta: é um download interrompido (aconteceu quando a sessão caiu).
 - Abrir na Fase 2: ADR de CSP (nonce) e direção visual (`impeccable`).
@@ -82,6 +84,9 @@ Atualização: 29/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 - 29/11/2026: todos os testes da PR 1b passaram na primeira implementação. Por isso cada um foi rodado também contra uma violação de propósito (a regra tirada da migration), e todos ficaram vermelhos.
 - 29/11/2026: a revisão antes do push achou duas falhas na prova que os testes não pegavam: a nota com `round` aprovava quem ficou logo abaixo do mínimo, e questão com gabarito na forma errada entrava no sorteio. Lição: em regra com limite (≥70%), testar o caso logo abaixo dele com divisão não exata; e conferir o que o esquema aceita, não só o que o painel vai mandar.
 - 29/11/2026: rodar um arquivo de teste sozinho pode estourar os 60 s do primeiro teste enquanto o PGlite sobe a frio (aconteceu uma vez; na segunda rodada, passou). Antes de investigar, rodar de novo.
+- 29/11/2026: a #6 parecia mesclada, mas o GitHub ainda a mostrava aberta (provavelmente o "Confirm merge" ficou sem clique). Lição: antes do pós-merge, conferir `merged` na API e a cabeça da `main`.
+- 29/11/2026: o `db advisors` da CLI 3.4.0 respondeu "No issues found", mas o `get_advisors` da plataforma mostrou o WARN 0029. A CLI e a plataforma não rodam o mesmo conjunto de lints; conferir os dois.
+- 29/11/2026: prova no banco remoto sem deixar rastro: um bloco `do $$ ... $$` cria os dados como `postgres`, age como o aluno (`set_config('request.jwt.claims', ...)` e `set local role authenticated`, como o PostgREST faz) e termina com `raise exception` trazendo o resultado. O erro desfaz tudo; depois, conferir que nada ficou.
 - 27/11/2026: Vitest 5.1.2 no Windows não roda nenhum teste se o terminal abrir em `c:` minúsculo (o VS Code abre assim): o caminho vira `c:` de um lado e `C:` do outro, e o Vitest se carrega duas vezes ("failed to find the current suite"). `resolve.preserveSymlinks` **não** resolveu. Solução: `npm test` chama `scripts/vitest.mjs`, que roda o Vitest a partir de `realpathSync.native` (caminho canônico). Usar `npm test`, não `npx vitest`, nesses terminais.
 - 27/11/2026: revisão (ponytail-review) das mudanças da T4/T6: a trava de segredo passou do runtime para o build; regra de teste pulado ampliada (`skipIf`, `runIf`, `fail`, `fails`); scripts faltantes adicionados; linhas redundantes removidas.
 - 27/11/2026: o `shadcn init` (CLI 4.23) troca `clsx` + `tailwind-merge` pelo pacote `cn` (oficial, do autor do shadcn) e espera a fonte em `--font-sans`. O layout do `create-next-app` usava `--font-geist-sans`, e a fonte caía no padrão do navegador até a variável ser renomeada. As dependências instaladas por antecipação e não usadas (`clsx`, `tailwind-merge`, `lucide-react`) foram removidas. Lição: deixar o CLI instalar o que ele usa.
