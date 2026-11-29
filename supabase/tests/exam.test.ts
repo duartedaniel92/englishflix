@@ -97,6 +97,24 @@ describe("início da prova", () => {
     expect(await start(db, ana, season)).toEqual(exam);
     await expect(start(db, ana, other)).rejects.toMatchObject({ message: "exam_in_progress" });
   });
+
+  it("só sorteia questão com gabarito que serve para ela", async () => {
+    const db = await database();
+    const ana = await createUser(db);
+    const season = await createSeason(db);
+    await db.query("update public.seasons set exam_question_count = 1 where id = $1", [season]);
+    await unlock(db, ana, season);
+    const valid = await question(db, season, "mcq", 1);
+    // Gabaritos que o banco aceita, mas que nenhuma resposta acertaria.
+    await question(db, season, "cloze", 0); // lacuna com opção certa
+    await question(db, season, "mcq", ["a"]); // múltipla escolha com resposta escrita
+    await question(db, season, "listening", 3); // opção que não existe: são 3, de 0 a 2
+
+    await expect(start(db, ana, season)).rejects.toMatchObject({ message: "exam_unavailable" }); // 1 válida para sortear 1
+    const cloze = await question(db, season, "cloze", ["give up"]);
+
+    expect([valid, cloze]).toContain((await start(db, ana, season))?.questions[0]?.id);
+  });
 });
 
 describe("correção da prova", () => {
@@ -127,6 +145,18 @@ describe("correção da prova", () => {
         { question_id: blank, correct: false },
       ],
     });
+  });
+
+  it("a nota não arredonda para cima: 2 de 3 (66,7%) reprova com mínimo de 67", async () => {
+    const db = await database();
+    const ana = await createUser(db);
+    const season = await createSeason(db);
+    await db.query("update public.seasons set exam_pass_score = 67 where id = $1", [season]);
+    await unlock(db, ana, season);
+    const [q1, q2, q3] = [await question(db, season, "mcq", 1), await question(db, season, "mcq", 1), await question(db, season, "mcq", 1)];
+    const attempt = await openAttempt(db, ana, season, [q1, q2, q3]);
+
+    expect(await submit(db, ana, attempt, { [q1]: 1, [q2]: 1, [q3]: 0 })).toMatchObject({ score: 66, passed: false });
   });
 
   it("só o dono envia, e uma vez só", async () => {

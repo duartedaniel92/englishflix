@@ -40,6 +40,7 @@ declare
   me uuid := auth.uid();
   season public.seasons;
   attempt public.exam_attempts;
+  pool uuid[];
 begin
   select s.* into season
     from public.seasons s join public.user_season_state u on u.season_id = s.id
@@ -71,9 +72,15 @@ begin
       raise exception 'exam_not_eligible';
     end if;
 
-    -- Só entra no sorteio questão com gabarito: sem ele, a correção daria errado para o aluno.
-    if (select count(*) from public.exam_questions q join public.exam_answer_keys k on k.question_id = q.id
-         where q.season_id = p_season_id) < 2 * season.exam_question_count then
+    -- Só entra no sorteio questão com gabarito que serve para ela: lacuna com respostas aceitas; as
+    -- outras com uma das opções. Sem isso, nenhuma resposta acertaria e o aluno perderia o ponto.
+    pool := array(
+      select q.id from public.exam_questions q join public.exam_answer_keys k on k.question_id = q.id
+       where q.season_id = p_season_id
+         and case when q.type = 'cloze' then k.accepted_answers is not null
+                  else k.correct_option < jsonb_array_length(q.options) end
+    );
+    if cardinality(pool) < 2 * season.exam_question_count then
       raise exception 'exam_unavailable';
     end if;
 
@@ -81,8 +88,7 @@ begin
     values (
       me,
       p_season_id,
-      array(select q.id from public.exam_questions q join public.exam_answer_keys k on k.question_id = q.id
-             where q.season_id = p_season_id order by random() limit season.exam_question_count),
+      array(select id from unnest(pool) id order by random() limit season.exam_question_count),
       now() + make_interval(mins => season.exam_time_limit_minutes)
     )
     returning * into attempt;
@@ -128,8 +134,9 @@ begin
     p_answers := attempt.answers;
   end if;
 
+  -- A nota arredonda para baixo: 66,7% vira 66, e quem ficou abaixo do mínimo não passa.
   select coalesce(jsonb_agg(jsonb_build_object('question_id', c.id, 'correct', c.correct) order by c.n), '[]'),
-         round(100.0 * count(*) filter (where c.correct) / greatest(count(*), 1))
+         floor(100.0 * count(*) filter (where c.correct) / greatest(count(*), 1))
     into graded, points
     from (
       select o.id, o.n,
