@@ -75,13 +75,14 @@ export async function createUser(
   options: { admin?: boolean; userMetadata?: Record<string, unknown> } = {},
 ): Promise<User> {
   const id = randomUUID();
+  const email = `${id}@teste.invalid`;
   const appMetadata = options.admin ? { role: "admin" } : {};
   const userMetadata = options.userMetadata ?? {};
   await db.query(
     "insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3::jsonb, $4::jsonb)",
-    [id, `${id}@teste.invalid`, JSON.stringify(appMetadata), JSON.stringify(userMetadata)],
+    [id, email, JSON.stringify(appMetadata), JSON.stringify(userMetadata)],
   );
-  return { id, claims: { sub: id, role: "authenticated", app_metadata: appMetadata, user_metadata: userMetadata } };
+  return { id, claims: { sub: id, role: "authenticated", email, app_metadata: appMetadata, user_metadata: userMetadata } };
 }
 
 /** Roda `fn` numa transação com o papel e o JWT de quem chama, como o PostgREST faz em cada requisição. */

@@ -55,6 +55,8 @@ describe("guardas gerais", () => {
     expect(rows.map((row) => row.name)).toEqual([
       "private.can_study",
       "private.is_admin",
+      "public.delete_my_account",
+      "public.export_my_data",
       "public.record_progress",
       "public.start_exam",
       "public.start_track",
