@@ -51,8 +51,14 @@ describe("guardas gerais", () => {
         order by 1`,
     );
 
-    // As duas usadas pelo RLS. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
-    expect(rows.map((row) => row.name)).toEqual(["private.can_study", "private.is_admin"]);
+    // As duas do RLS e as do aluno. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
+    expect(rows.map((row) => row.name)).toEqual([
+      "private.can_study",
+      "private.is_admin",
+      "public.record_progress",
+      "public.start_track",
+      "public.submit_quiz",
+    ]);
   });
 });
 
