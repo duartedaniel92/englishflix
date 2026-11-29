@@ -1,11 +1,11 @@
 # MEMORY — EnglishFlix
 
-Atualização: 28/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicada; falta a PR 1b).
+Atualização: 29/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicada; PR 1b pronta na branch, falta push e revisão).
 
 ## Estado atual
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
-- **Fase 1 em andamento.** A PR 1a (esquema, RLS, harness de testes e CI do banco) foi mesclada em 28/11 ([#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e aplicada no projeto de dev. Próxima: PR 1b (funções, F1.7 a F1.11) na branch `feat/fase-1b-funcoes`. Ver [TASKS.md](TASKS.md).
+- **Fase 1 em andamento.** A PR 1a (esquema, RLS, harness de testes e CI do banco) foi mesclada em 28/11 ([#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e aplicada no projeto de dev. A PR 1b (funções, F1.7 a F1.10) está pronta na branch `feat/fase-1b-funcoes`, com commits locais; falta o ok do autor para push e PR. Depois do merge vem a F1.11 (deploy, advisors e prova no remoto). Ver [TASKS.md](TASKS.md).
 
 ## Decisões
 
@@ -21,6 +21,11 @@ Atualização: 28/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 | 27/11/2026 | shadcn/ui com o preset padrão do CLI 4 (`base-nova`: Base UI, cor neutra) | Nada depende da escolha ainda; o visual será redesenhado na direção da Fase 2 | Componentes entram com `npx shadcn add <nome>` quando forem usados, e o CLI instala as dependências de cada um (o botão gerado no init foi removido) | `components.json` |
 | 27/11/2026 | Sentry fora do MVP | Decisão fechada no prompt | Exceção à definição de pronto | [RULES.md](RULES.md) |
 | 27/11/2026 | Capturas da `estrutura-sugerida/` fora do Git | Material de terceiros | Mapeamento no PRD | [PRD.md](PRD.md) |
+| 29/11/2026 | Erro das funções SQL: exceção com um código em inglês na mensagem (`season_locked`, `exam_cooldown`...) | O texto da tela fica no app; o código é estável e testável | O app traduz para `{ code, message }` (Fase 2) | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| 29/11/2026 | Limite do assistido sobre o tempo total desde o 1º registro do episódio (2× + 30 s), não por envio, como dizia o plano | Com 30 s de folga a cada envio, um envio por segundo daria 32× a velocidade | Abrir o episódio antes e voltar depois ainda passa; sem medir atenção, nenhum limite no servidor fecha isso | Migration `progress` |
+| 29/11/2026 | Episódio sem quiz cadastrado conclui só com o vídeo | Um episódio publicado sem quiz não pode travar o aluno | — | Migration `progress` |
+| 29/11/2026 | A tentativa vencida é fechada pelo `submit_exam` (corrige o rascunho), e não pelo `start_exam`, como dizia o plano | Um erro levantado depois da correção, no `start_exam`, desfaria a correção | O app fecha a vencida antes de começar outra (Fase 7) | Migration `exam` |
+| 29/11/2026 | `export_my_data` com `security invoker` e o e-mail tirado do JWT | O RLS vira uma segunda rede; o aluno não lê `auth.users` | — | Migration `account` |
 
 ## Preferências confirmadas
 
@@ -33,7 +38,9 @@ Atualização: 28/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)) e seguir a PR 1b (F1.7 a F1.11).
+- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)). Com o ok do autor: push da `feat/fase-1b-funcoes`, PR e CI (`quality`, `banco`, `secrets`); depois do merge, F1.11.
+- Fase 3: ao publicar uma temporada, liberá-la para quem concluiu a anterior. Hoje só passar na prova libera a próxima, e quem terminar o conteúdo disponível não recebe a temporada publicada depois. No painel, criar a questão de quiz junto com o gabarito: questão sem gabarito deixa o quiz indisponível e trava a conclusão do episódio.
+- Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
 - Dependabot aberto em 28/11: [#3](https://github.com/duartedaniel92/englishflix/pull/3) (ESLint 10) tem CI verde, mas antes do merge falta provar com violações de propósito que o piso do ESLint continua barrando; [#4](https://github.com/duartedaniel92/englishflix/pull/4) (TypeScript 7) quebra no `npm ci` porque o `typescript-eslint` ainda não aceita o 7. Esperar.
 - Produção: só o domínio `englishflix-pearl.vercel.app` é público; os endereços longos de deploy pedem login da Vercel (esperado).
 - Vercel: projeto `englishflix` (`prj_75oI0hLlUVYmTV8cMuEae16l9CtC`) no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`, Node 26.x, região `iad1`. O conector consegue ler projeto e deploys, mas não criar projeto.
@@ -68,6 +75,8 @@ Atualização: 28/11/2026. Status: Fase 1 em andamento (PR 1a mesclada e aplicad
 - 27/11/2026: a doc instalada (`content-security-policy.md`) confirma que nonce exige renderização dinâmica e que PPR é incompatível com CSP de nonce; cita SRI (experimental) como alternativa que mantém páginas estáticas, a avaliar no ADR da Fase 2. A doc chama o modelo sem Cache Components de "Previous Model": suportado, mas não é a direção do framework. `partialPrefetching` só funciona com `cacheComponents`.
 - 28/11/2026: o disco C: chegou a 4 MB livres, e a sessão anterior tinha travado nesse estado. Os caches de npm, npx, uv, pip, pnpm e bun somavam cerca de 14 GB. Lição: no início de cada sessão, conferir o espaço livre (`Get-PSDrive C`); abaixo de 2 GB, limpar caches antes de rodar npm, build ou testes. O `npm cache clean` não apaga a pasta `_npx` (3,45 GB aqui, com cópias repetidas de ferramentas), e o `uv cache clean` espera o `chroma-mcp`, aberto pelo serviço do claude-mem (`bun worker-service.cjs --daemon`), que continua rodando com o VS Code fechado. Rodar logo depois de reiniciar, antes de abrir o VS Code.
 - 28/11/2026: o `deploy-banco` falhou três vezes com `28P01` (senha recusada) no session pooler de São Paulo. O workflow não mudou entre as tentativas e passou depois que o autor regravou o segredo (13:38 UTC), então o problema estava na credencial (o valor do segredo ou uma senha ainda não propagada no pooler), não no CI. Lição: `28P01` no pooler é a senha ou a URI; testar a URI na máquina (`npx supabase db push --remote=<URI> --dry-run`) antes de gravá-la, resetar a senha no projeto certo (`englishflix-sp`) e não deixar os colchetes do modelo `[YOUR-PASSWORD]`.
+- 29/11/2026: o teste do `delete_my_account` achou um bug da PR 1a. O gatilho de auditoria de `video_reports` disparava na cascata da exclusão (user_id vira null) e registrava a mudança em nome do aluno que estava sendo apagado; a chave estrangeira do `audit_log` barrava, e quem já tinha denunciado um vídeo não conseguia excluir a conta. O teste da PR 1a apagava como superusuário, sem sessão, e o gatilho não disparava. Lição: testar a exclusão pelo caminho real (RPC com o JWT de um aluno que tem dados em todas as tabelas).
+- 29/11/2026: todos os testes da PR 1b passaram na primeira implementação. Por isso cada um foi rodado também contra uma violação de propósito (a regra tirada da migration), e todos ficaram vermelhos.
 - 27/11/2026: Vitest 5.1.2 no Windows não roda nenhum teste se o terminal abrir em `c:` minúsculo (o VS Code abre assim): o caminho vira `c:` de um lado e `C:` do outro, e o Vitest se carrega duas vezes ("failed to find the current suite"). `resolve.preserveSymlinks` **não** resolveu. Solução: `npm test` chama `scripts/vitest.mjs`, que roda o Vitest a partir de `realpathSync.native` (caminho canônico). Usar `npm test`, não `npx vitest`, nesses terminais.
 - 27/11/2026: revisão (ponytail-review) das mudanças da T4/T6: a trava de segredo passou do runtime para o build; regra de teste pulado ampliada (`skipIf`, `runIf`, `fail`, `fails`); scripts faltantes adicionados; linhas redundantes removidas.
 - 27/11/2026: o `shadcn init` (CLI 4.23) troca `clsx` + `tailwind-merge` pelo pacote `cn` (oficial, do autor do shadcn) e espera a fonte em `--font-sans`. O layout do `create-next-app` usava `--font-geist-sans`, e a fonte caía no padrão do navegador até a variável ser renomeada. As dependências instaladas por antecipação e não usadas (`clsx`, `tailwind-merge`, `lucide-react`) foram removidas. Lição: deixar o CLI instalar o que ele usa.
