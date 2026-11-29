@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { moddatetime } from "@electric-sql/pglite/contrib/moddatetime";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 
 const MIGRATIONS = fileURLToPath(new URL("../migrations", import.meta.url));
 
@@ -59,7 +60,7 @@ export function database(): Promise<PGlite> {
 }
 
 async function start(): Promise<PGlite> {
-  const db = await PGlite.create({ extensions: { moddatetime } });
+  const db = await PGlite.create({ extensions: { moddatetime, unaccent } });
   await db.exec(SUPABASE_STUB);
   const files = existsSync(MIGRATIONS) ? readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort() : [];
   for (const file of files) {
@@ -74,13 +75,14 @@ export async function createUser(
   options: { admin?: boolean; userMetadata?: Record<string, unknown> } = {},
 ): Promise<User> {
   const id = randomUUID();
+  const email = `${id}@teste.invalid`;
   const appMetadata = options.admin ? { role: "admin" } : {};
   const userMetadata = options.userMetadata ?? {};
   await db.query(
     "insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values ($1, $2, $3::jsonb, $4::jsonb)",
-    [id, `${id}@teste.invalid`, JSON.stringify(appMetadata), JSON.stringify(userMetadata)],
+    [id, email, JSON.stringify(appMetadata), JSON.stringify(userMetadata)],
   );
-  return { id, claims: { sub: id, role: "authenticated", app_metadata: appMetadata, user_metadata: userMetadata } };
+  return { id, claims: { sub: id, role: "authenticated", email, app_metadata: appMetadata, user_metadata: userMetadata } };
 }
 
 /** Roda `fn` numa transação com o papel e o JWT de quem chama, como o PostgREST faz em cada requisição. */
