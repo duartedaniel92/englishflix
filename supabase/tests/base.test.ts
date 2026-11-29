@@ -41,6 +41,19 @@ describe("guardas gerais", () => {
 
     expect(rows).toEqual([]);
   });
+
+  it("o aluno executa só as funções previstas", async () => {
+    const db = await database();
+    const { rows } = await db.query<{ name: string }>(
+      `select n.nspname || '.' || p.proname as name
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'execute')
+        order by 1`,
+    );
+
+    // As duas usadas pelo RLS. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
+    expect(rows.map((row) => row.name)).toEqual(["private.can_study", "private.is_admin"]);
+  });
 });
 
 describe("perfil do aluno", () => {
