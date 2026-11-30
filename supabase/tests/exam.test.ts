@@ -243,6 +243,22 @@ describe("aprovação", () => {
     ]);
     expect(badges.rows).toEqual([{ badge_id: badge }]);
   });
+
+  it("reprovar não rende XP, mas a prova conta o dia do streak", async () => {
+    const db = await database();
+    const ana = await createUser(db);
+    const season = await createSeason(db);
+    await unlock(db, ana, season);
+    const q = await question(db, season, "mcq", 1);
+    const attempt = await openAttempt(db, ana, season, [q]);
+
+    expect(await submit(db, ana, attempt, { [q]: 0 })).toMatchObject({ score: 0, passed: false });
+
+    const xp = await db.query("select kind from public.xp_events where user_id = $1", [ana.id]);
+    const profile = await db.query("select xp, streak_current from public.profiles where id = $1", [ana.id]);
+    expect(xp.rows).toEqual([]);
+    expect(profile.rows).toEqual([{ xp: 0, streak_current: 1 }]);
+  });
 });
 
 describe("espera entre tentativas", () => {

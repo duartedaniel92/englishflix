@@ -66,7 +66,7 @@ Funções do aluno (RPC no schema `public`; `SECURITY DEFINER` com `search_path`
 | `record_progress(episode, position_s, watched_pct)` | Salva a posição; o assistido nunca diminui e não passa de 2× o tempo real desde o primeiro registro, mais 30 s |
 | `submit_quiz(episode, answers)` | Corrige, guarda a melhor nota e devolve a opção certa (é prática) |
 | `start_exam(season)` | Sorteia as questões (só as de gabarito válido para o tipo) e as entrega sem a resposta, ou retoma a tentativa aberta da temporada |
-| `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada e libera a seguinte. Devolve só se acertou cada questão |
+| `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada, libera a seguinte e rende XP (a reprovada não rende). Devolve só se acertou cada questão |
 | `export_my_data()` | JSON com os dados do aluno (`security invoker`: o RLS vale) |
 | `delete_my_account()` | Apaga o usuário; os dados vão em cascata e as denúncias ficam anônimas |
 
