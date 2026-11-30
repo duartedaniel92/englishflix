@@ -17,6 +17,7 @@ export default defineConfig({
         test: {
           name: "db",
           include: ["supabase/tests/**/*.test.ts"],
+          setupFiles: ["supabase/tests/setup.ts"],
           // O PGlite (Postgres em WebAssembly) leva mais de 1 min para iniciar numa máquina de 4 GB:
           // um único worker, sem isolamento, compartilha a mesma instância entre os arquivos.
           isolate: false,
