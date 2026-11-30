@@ -48,11 +48,26 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | F1.10 | `export_my_data`, `delete_my_account` | P | F1.9 | Concluída | 29/11: exporta só o próprio, também para o admin; exclusão em cascata. Corrigido o gatilho de auditoria que barrava a exclusão de quem denunciou vídeo |
 | F1.11 | Deploy no projeto de dev e advisors sem alerta crítico | P | PR 1b | Concluída | 29/11: `deploy-banco` verde (4 migrations em 30 s) e `db advisors --remote` sem alerta. `get_advisors`: segurança sem ERROR, com 1 WARN aceito (lint 0029 nas 6 RPCs `SECURITY DEFINER` do aluno, ver [ARCHITECTURE](ARCHITECTURE.md)); performance só com os 17 INFO de índice sem uso. No remoto, com JWT de aluno: 0 gabaritos e 0 questões do banco visíveis, `private.award_xp` negado (`42501`), prova bloqueada sem a temporada liberada e corrigida sem revelar a resposta (dados de teste desfeitos ao fim). Pela API, o schema `private` não é exposto (406) e o visitante não lê gabarito (401) |
 
+## Fase 2 — tarefas
+
+Plano dispensado pelo autor em 30/11 ("pode avançar"); esta quebra serve para retomar.
+
+| ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
+| --- | --- | --- | --- | --- | --- |
+| F2.1 | Base: `@supabase/ssr`, cliente do servidor, `proxy.ts` que renova a sessão, CSP com nonce e headers de segurança ([ADR 0005](adr/0005-csp-com-nonce.md)), funções em `gru1` | M | — | Escrita, falta o CI | Headers em todas as rotas; build e E2E verdes |
+| F2.2 | Cadastro (nome, aceite de termos e idade), verificação de e-mail por `token_hash`, login, sair, home logada; páginas de termos e privacidade | G | F2.1 | Escrita, falta o CI | Erros sem revelar se o e-mail existe; `next` só aceita caminho interno |
+| F2.3 | Recuperar e redefinir senha | M | F2.2 | Escrita, sem E2E | Resposta igual para e-mail cadastrado ou não |
+| F2.4 | Turnstile pelo CAPTCHA do Supabase Auth no cadastro, login e recuperação | M | F2.2 | Escrita, falta o CI | Chaves de teste da Cloudflare no CI; as reais só no projeto remoto |
+| F2.5 | Rate limit (Upstash) no cadastro, login e recuperação, pelo IP do aluno | M | F2.2 | Escrita; teste da falha fechada | Sem Upstash, falha fechada em produção |
+| F2.6 | Perfil: nome e meta semanal; exportar e excluir conta | M | F2.2 | A fazer | Excluir pede confirmação |
+| F2.7 | E2E do cadastro até a home no CI (Supabase local + Mailpit) | G | F2.2 | Escrito, nunca rodou | Aceite da fase |
+| F2.8 | Configuração remota: Auth do projeto de dev (confirmação, senha, URLs, templates, CAPTCHA), variáveis na Vercel, chaves do Turnstile e do Upstash | P | autor | A fazer | Cadastro real no preview |
+
 ## Bloqueios
 
 | Bloqueio | Quem resolve | Próximo passo |
 | --- | --- | --- |
-| Disco C: com 10,1 GB livres em 29/11 (91% cheio), depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
+| Disco C: com 9,1 GB livres em 30/11 (92% cheio), depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou. RAM: 0,32 GB livres em 30/11 com VS Code, Chrome e WhatsApp abertos, e o `tsc` e o PGlite ficaram de 3 a 5 vezes mais lentos | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
 
 ## Evidências e histórico
 

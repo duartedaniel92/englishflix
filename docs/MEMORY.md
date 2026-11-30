@@ -31,6 +31,12 @@ Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, co
 | 29/11/2026 | O sorteio da prova só usa questão com gabarito válido para o tipo: lacuna com respostas aceitas; múltipla escolha e listening com uma opção que existe | O banco aceita gabarito na forma errada, e nenhuma resposta acertaria essa questão | Questão inválida sai do sorteio sem aviso: o painel precisa mostrar isso (Fase 3) | Migration `exam` |
 | 29/11/2026 | Advisor 0029 (WARN) aceito nas 6 RPCs `SECURITY DEFINER` do aluno | O aluno precisa chamá-las, e elas gravam colunas que ele não grava direto; cada uma valida sessão e regra por dentro | Não revogar o `execute` para silenciar o aviso | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 30/11/2026 | Prova reprovada não rende XP; a aprovada rende o de `exam` (20) e o de `season` (100) | Decisão do autor ("Passou: ganha XP", prompt §4) | A prova ainda conta o dia do streak | Migration `exam_xp` |
+| 30/11/2026 | Fase 2 sem plano aprovado antes | O autor dispensou ("pode avançar") | A quebra fica em [TASKS.md](TASKS.md) | Autor |
+| 30/11/2026 | CAPTCHA pelo próprio Supabase Auth (Turnstile), pedido em todo login, não só "após falhas" como diz o prompt | O Auth confere o token, sem código nosso; o Turnstile quase sempre é invisível | Mais forte que o pedido, sem contar falhas | `supabase/config.jsonc` |
+| 30/11/2026 | Links do e-mail com `token_hash` para `/auth/confirm`, com destino fixo por tipo | Funcionam se o e-mail for aberto em outro aparelho; sem parâmetro `next`, não há redirecionamento aberto | Os templates do projeto remoto precisam ser trocados (F2.8) | `supabase/templates/` |
+| 30/11/2026 | Sem Upstash, o rate limit só recusa em produção (`VERCEL_ENV=production`) | Dev, CI e preview funcionam sem a conta do Upstash | Preview sem limite até configurar | `lib/rate-limit.ts` |
+| 30/11/2026 | Formulários com elementos nativos e as cores do tema, sem componentes do shadcn | São poucos campos; evita instalar o Base UI nesta máquina antes da direção visual | Rever quando a direção visual for decidida | `components/auth-forms.tsx` |
+| 30/11/2026 | E2E de auth só no CI, com o Supabase local e o Mailpit | A máquina não roda Docker | O fluxo completo só é provado no push | `.github/workflows/ci.yml` |
 
 ## Preferências confirmadas
 
@@ -43,7 +49,8 @@ Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, co
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: (bloqueio em [TASKS.md](TASKS.md)). A Fase 1 terminou; o próximo passo é o plano curto da Fase 2 para o autor aprovar. A branch local `feat/fase-2-auth` tem só o commit de docs que fecha a Fase 1 (sem push).
+- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 2 na branch local `feat/fase-2-auth` (sem push): F2.1 a F2.5 e o E2E escritos; falta provar no CI (push com ok do autor), o perfil (F2.6) e a configuração remota (F2.8).
+- **Antes do merge da Fase 2:** sem as variáveis `NEXT_PUBLIC_SUPABASE_*` na Vercel, o `proxy.ts` falha em toda página (500), inclusive em produção. A F2.8 vem antes do merge.
 - Fase 3: ao publicar uma temporada, liberá-la para quem concluiu a anterior. Hoje só passar na prova libera a próxima, e quem terminar o conteúdo disponível não recebe a temporada publicada depois. No painel, criar a questão de quiz junto com o gabarito: questão sem gabarito deixa o quiz indisponível e trava a conclusão do episódio. Validar o gabarito contra o tipo e as opções (no quiz, uma opção que não existe nunca é acertada) e mostrar quantas questões da prova são válidas, porque o sorteio ignora as inválidas. Não oferecer exclusão no `xp_config`: o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
 - Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
 - Dependabot aberto em 28/11: [#3](https://github.com/duartedaniel92/englishflix/pull/3) (ESLint 10) tem CI verde, mas antes do merge falta provar com violações de propósito que o piso do ESLint continua barrando; [#4](https://github.com/duartedaniel92/englishflix/pull/4) (TypeScript 7) quebra no `npm ci` porque o `typescript-eslint` ainda não aceita o 7. Esperar.
@@ -53,8 +60,8 @@ Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, co
 - Máquina de desenvolvimento: Celeron N4020 (2 núcleos), 3,7 GB de RAM, disco C: de 117 GB (10,1 GB livres em 29/11; a paginação ocupa 8,8 GB porque falta RAM). Rodar um processo pesado por vez e evitar ferramentas que exigem Docker ou muita RAM.
 - 27/11: o conector da Vercel (MCP) recebeu 403 ao criar projeto no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`. Ele serve para consultar, mas a criação foi feita pelo painel.
 - Se o `npx ruflo` falhar com ENOENT no `package.json` de `npm-cache\_npx\<hash>`, apagar essa pasta: é um download interrompido (aconteceu quando a sessão caiu).
-- Abrir na Fase 2: ADR de CSP (nonce) e direção visual (`impeccable`).
-- Fase 2: o `supabase/config.jsonc` vem com auth fraco por padrão (`minimum_password_length: 6`, `enable_confirmations: false`, `site_url` em `127.0.0.1:3000`). O prompt exige verificação de e-mail e senha forte: ajustar junto com o fluxo de cadastro.
+- Direção visual (`impeccable`): adiada; os formulários da Fase 2 usam elementos nativos com as cores do tema. O ADR da CSP saiu ([ADR 0005](adr/0005-csp-com-nonce.md)).
+- 30/11: o `supabase/config.jsonc` (Supabase local e CI) já exige confirmação de e-mail, senha de 10+ com minúscula, maiúscula e número, troca de senha com login recente e Turnstile de teste. O projeto remoto ainda está no padrão fraco: ajustar no painel (F2.8).
 - A CLI do Supabase 3.4.0 usa `config.jsonc` (não mais `config.toml`) e oferece uma pilha local experimental (`SUPABASE_EXPERIMENTAL_STACK=1`); ficamos na pilha estável.
 
 ## Skills: nomes do prompt → nomes reais
