@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,7 +18,9 @@ export const metadata: Metadata = {
   description: "Inglês do B1 ao C2 com vídeos reais do YouTube, tarefas e provas.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // A CSP com nonce exige renderização na hora em todas as páginas: página estática sairia sem o nonce.
+  await connection();
   return (
     <html
       lang="pt-BR"
