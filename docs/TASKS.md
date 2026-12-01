@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0, 1 e 2 concluídas; Fase 3 em andamento (branch `feat/fase-3-admin`). Atualização: 30/11/2026.
+Status: Fases 0, 1 e 2 concluídas; Fase 3 em andamento (branch `feat/fase-3-admin`). Atualização: 01/12/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -70,8 +70,8 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 | ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
 | --- | --- | --- | --- | --- | --- |
 | F3.1 | Funções do painel: questão e gabarito juntos (quiz e prova), contagem do banco da prova, temporada publicada liberada para quem concluiu a anterior | M | — | Concluída | 30/11: 5 testes de banco, vermelhos antes da migration; os de publicação também contra 2 violações de propósito |
-| F3.2 | YouTube: ID a partir do link, `videos.list` no servidor, recusa de vídeo inexistente, privado ou não incorporável, duração ISO 8601 | M | — | A fazer | Testes unitários com respostas da API gravadas |
-| F3.3 | Acesso ao `/admin` (papel no `app_metadata`, checado no servidor; o RLS já barra a escrita) e painel inicial | P | F3.1 | A fazer | Quem não é admin recebe 404 |
+| F3.2 | YouTube: ID a partir do link, `videos.list` no servidor, recusa de vídeo inexistente, privado ou não incorporável, duração ISO 8601 | M | — | Concluída | 30/11 (`e3e2cd4`): 6 testes unitários com respostas da API gravadas |
+| F3.3 | Acesso ao `/admin` (papel no `app_metadata`, checado no servidor; o RLS já barra a escrita) e painel inicial | P | F3.1 | Concluída no código | 01/12: `requireAdmin` no layout e em cada página e ação do painel. O E2E (visitante e aluno recebem 404; o admin vê o painel) só roda no CI, que cria as contas pela API de admin do Auth local: falta o push |
 | F3.4 | Níveis e categorias | P | F3.3 | A fazer | Criar, editar e apagar |
 | F3.5 | Temporadas: dados, categorias, publicar com checklist (episódios, quiz, banco da prova) | M | F3.4 | A fazer | Rascunho invisível ao aluno |
 | F3.6 | Episódios pelo link do YouTube, com prévia; trecho, ordem e status | G | F3.2, F3.5 | A fazer | Vídeo privado ou não incorporável é recusado |

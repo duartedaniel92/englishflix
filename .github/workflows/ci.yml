@@ -56,6 +56,8 @@ jobs:
           npx supabase status -o env > supabase.env
           echo "Variáveis do supabase status: $(cut -d= -f1 supabase.env | tr '\n' ' ')"
           sed -n -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/p' supabase.env | tr -d '"' >> "$GITHUB_ENV"
+          # Só o E2E usa (cria as contas do teste do admin pela API do Auth); é a chave de demonstração do Supabase local.
+          sed -n -e 's/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/p' supabase.env | tr -d '"' >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

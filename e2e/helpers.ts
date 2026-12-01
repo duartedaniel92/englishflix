@@ -1,0 +1,50 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, type Page } from "@playwright/test";
+
+function env(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Falta ${name}: no CI, o job de E2E tira do supabase status.`);
+  return value;
+}
+
+/** O Turnstile de teste da Cloudflare entrega o token sozinho; sem JavaScript (CSP errada), ele não aparece. */
+export async function captchaReady(page: Page) {
+  await expect(page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 30_000 });
+}
+
+export interface Account {
+  name: string;
+  email: string;
+  password: string;
+}
+
+/**
+ * Conta já confirmada, criada pela API de admin do Auth local, sem passar pelo e-mail (o Auth local manda
+ * no máximo 2 por hora, e o teste da conta usa os dois). O papel de admin vai no app_metadata, como no remoto.
+ * A senha é nova a cada conta e cumpre a regra do Auth (maiúscula, minúscula e número).
+ */
+export async function createAccount(name: string, role?: "admin"): Promise<Account> {
+  const account = { name, email: `${name.toLowerCase()}-${Date.now()}@example.com`, password: `Aa1-${randomUUID()}` };
+  const supabase = createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error } = await supabase.auth.admin.createUser({
+    email: account.email,
+    password: account.password,
+    email_confirm: true,
+    user_metadata: { display_name: name },
+    app_metadata: role ? { role } : {},
+  });
+  if (error) throw error;
+  return account;
+}
+
+export async function signIn(page: Page, account: Account) {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(account.email);
+  await page.getByLabel("Senha").fill(account.password);
+  await captchaReady(page);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: `Olá, ${account.name}` })).toBeVisible();
+}
