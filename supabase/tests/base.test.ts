@@ -51,10 +51,14 @@ describe("guardas gerais", () => {
         order by 1`,
     );
 
-    // As duas do RLS e as do aluno. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
+    // As duas do RLS, as do painel (conferem o papel de admin por dentro) e as do aluno. As internas
+    // (XP, streak, gatilhos) só rodam dentro das funções do servidor.
     expect(rows.map((row) => row.name)).toEqual([
       "private.can_study",
       "private.is_admin",
+      "public.admin_exam_bank",
+      "public.admin_save_exam_question",
+      "public.admin_save_quiz_question",
       "public.delete_my_account",
       "public.export_my_data",
       "public.record_progress",

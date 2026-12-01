@@ -1,0 +1,142 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { describe, expect, it } from "vitest";
+import { createEpisode, createLevel, createSeason } from "./fixtures";
+import { as, createUser, database, type User } from "./harness";
+
+const saveQuiz = (db: PGlite, who: User, episode: string, correct: number, id: string | null = null, options = ["a", "b", "c"]) =>
+  as(db, who, (tx) =>
+    tx.query<{ id: string }>("select public.admin_save_quiz_question($1, $2, 'Pick one', $3, $4) as id", [
+      id,
+      episode,
+      JSON.stringify(options),
+      correct,
+    ]),
+  ).then((r) => r.rows[0]?.id ?? "");
+
+interface ExamInput {
+  season?: string | null;
+  placementLevel?: string | null;
+  type: "mcq" | "cloze" | "listening";
+  options?: string[] | null;
+  correct?: number | null;
+  accepted?: string[] | null;
+}
+
+const saveExam = (db: PGlite, who: User, q: ExamInput) =>
+  as(db, who, (tx) =>
+    tx.query<{ id: string }>(
+      "select public.admin_save_exam_question(null, $1, $2, $3, 'Prompt', $4, null, null, null, $5, $6) as id",
+      [q.season ?? null, q.placementLevel ?? null, q.type, q.options === undefined ? null : JSON.stringify(q.options), q.correct ?? null, q.accepted ?? null],
+    ),
+  ).then((r) => r.rows[0]?.id ?? "");
+
+const count = async (db: PGlite, sql: string, params: unknown[]) => Number((await db.query<{ n: number }>(sql, params)).rows[0]?.n);
+
+describe("questões pelo painel", () => {
+  it("o quiz salva a questão e o gabarito juntos, e só o admin salva", async () => {
+    const db = await database();
+    const [admin, ana] = [await createUser(db, { admin: true }), await createUser(db)];
+    const episode = await createEpisode(db, await createSeason(db));
+    const questions = () => count(db, "select count(*) as n from public.quiz_questions where episode_id = $1", [episode]);
+
+    const id = await saveQuiz(db, admin, episode, 1);
+    const key = () => db.query<{ correct_option: number }>("select correct_option from public.quiz_answer_keys where question_id = $1", [id]);
+    expect((await key()).rows[0]?.correct_option).toBe(1);
+
+    await expect(saveQuiz(db, ana, episode, 1)).rejects.toMatchObject({ message: "not_admin" });
+    // Opção que não existe: nada é salvo, nem a questão sem gabarito (ela travaria o quiz).
+    await expect(saveQuiz(db, admin, episode, 3)).rejects.toMatchObject({ message: "invalid_answer_key" });
+    expect(await questions()).toBe(1);
+
+    await saveQuiz(db, admin, episode, 0, id, ["x", "y"]);
+    expect((await key()).rows[0]?.correct_option).toBe(0);
+    expect(await questions()).toBe(1);
+  });
+
+  it("a prova recusa gabarito que não serve para o tipo da questão", async () => {
+    const db = await database();
+    const admin = await createUser(db, { admin: true });
+    const season = await createSeason(db);
+    const invalid = { message: "invalid_answer_key" };
+
+    await expect(saveExam(db, admin, { season, type: "cloze", correct: 0 })).rejects.toMatchObject(invalid);
+    await expect(saveExam(db, admin, { season, type: "cloze", accepted: [] })).rejects.toMatchObject(invalid);
+    await expect(saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], correct: 2 })).rejects.toMatchObject(invalid);
+    await expect(saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], accepted: ["a"] })).rejects.toMatchObject(invalid);
+
+    expect(await saveExam(db, admin, { season, type: "cloze", accepted: ["drink"] })).not.toBe("");
+    expect(await saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], correct: 1 })).not.toBe("");
+    expect(await saveExam(db, admin, { placementLevel: await createLevel(db), type: "mcq", options: ["a", "b"], correct: 0 })).not.toBe("");
+  });
+
+  it("a contagem do banco da prova segue a regra do sorteio", async () => {
+    const db = await database();
+    const [admin, ana] = [await createUser(db, { admin: true }), await createUser(db)];
+    const season = await createSeason(db);
+    await db.query("update public.seasons set exam_question_count = 2 where id = $1", [season]);
+    for (let i = 0; i < 3; i++) await saveExam(db, admin, { season, type: "mcq", options: ["a", "b", "c"], correct: 1 });
+    // Gabarito inválido gravado fora do painel: conta no total, não no sorteio.
+    const broken = (
+      await db.query<{ id: string }>(`insert into public.exam_questions (season_id, type, prompt, options) values ($1, 'mcq', 'P', '["a", "b"]') returning id`, [season])
+    ).rows[0]?.id;
+    await db.query("insert into public.exam_answer_keys (question_id, correct_option) values ($1, 5)", [broken]);
+
+    const bank = await as(db, admin, (tx) => tx.query<{ bank: unknown }>("select public.admin_exam_bank($1) as bank", [season]));
+    expect(bank.rows[0]?.bank).toEqual({ total: 4, valid: 3, needed: 4 });
+
+    await db.query("insert into public.user_season_state (user_id, season_id, state, source) values ($1, $2, 'unlocked', 'start')", [ana.id, season]);
+    const start = () => as(db, ana, (tx) => tx.query("select public.start_exam($1)", [season]));
+    await expect(start()).rejects.toMatchObject({ message: "exam_unavailable" });
+    await saveExam(db, admin, { season, type: "cloze", accepted: ["ok"] });
+    await expect(start()).resolves.toBeDefined();
+  });
+});
+
+describe("publicar temporada", () => {
+  const state = (db: PGlite, who: User, season: string) =>
+    db.query<{ state: string; source: string }>("select state, source from public.user_season_state where user_id = $1 and season_id = $2", [who.id, season]);
+  const setState = (db: PGlite, who: User, season: string, s: "unlocked" | "completed") =>
+    db.query("insert into public.user_season_state (user_id, season_id, state, source, completed_at) values ($1, $2, $3, 'start', $4)", [
+      who.id,
+      season,
+      s,
+      s === "completed" ? new Date() : null,
+    ]);
+  const publish = (db: PGlite, admin: User, season: string, status = "published") =>
+    as(db, admin, (tx) => tx.query("update public.seasons set status = $2 where id = $1", [season, status]));
+
+  it("libera a temporada para quem concluiu a anterior da trilha, e só para essas pessoas", async () => {
+    const db = await database();
+    const level = await createLevel(db);
+    const previous = await createSeason(db, { levelId: level });
+    const next = await createSeason(db, { levelId: level, status: "draft" });
+    const [admin, done, studying, outsider] = [
+      await createUser(db, { admin: true }),
+      await createUser(db),
+      await createUser(db),
+      await createUser(db),
+    ];
+    await setState(db, done, previous, "completed");
+    await setState(db, studying, previous, "unlocked");
+
+    await publish(db, admin, next);
+
+    expect((await state(db, done, next)).rows).toEqual([{ state: "unlocked", source: "exam" }]);
+    expect((await state(db, studying, next)).rows).toEqual([]);
+    expect((await state(db, outsider, next)).rows).toEqual([]);
+  });
+
+  it("vale da última temporada de um nível para a primeira do seguinte, e publicar de novo não duplica", async () => {
+    const db = await database();
+    const previous = await createSeason(db, { levelId: await createLevel(db) });
+    const next = await createSeason(db, { levelId: await createLevel(db), status: "draft" });
+    const [admin, done] = [await createUser(db, { admin: true }), await createUser(db)];
+    await setState(db, done, previous, "completed");
+
+    await publish(db, admin, next);
+    await publish(db, admin, next, "draft");
+    await publish(db, admin, next);
+
+    expect((await state(db, done, next)).rows).toEqual([{ state: "unlocked", source: "exam" }]);
+  });
+});
