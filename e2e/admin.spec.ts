@@ -41,7 +41,8 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     const edit = page.getByRole("form", { name: "Editar o nível Z9" });
     await edit.getByLabel("Código").fill("Z8");
     await edit.getByRole("button", { name: "Salvar" }).click();
-    await expect(edit.getByRole("status")).toHaveText("Nível salvo.");
+    // O nome do formulário acompanha o código salvo.
+    await expect(page.getByRole("form", { name: "Editar o nível Z8" }).getByRole("status")).toHaveText("Nível salvo.");
 
     // O <details> continua aberto depois de salvar (o React não mexe no atributo open).
     acceptNextDialog(page);
