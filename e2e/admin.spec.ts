@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createAccount, signIn } from "./helpers";
+import { createAccount, signIn, studentApi } from "./helpers";
 
 // O painel não se anuncia: quem não é admin recebe 404, como numa página que não existe.
 test("visitante recebe 404 no /admin", async ({ page }) => {
@@ -16,6 +16,9 @@ const acceptNextDialog = (page: Page) => page.once("dialog", (dialog) => void di
 
 // Aceite da Fase 3: uma temporada completa publicada só pelo painel, no celular (360 px).
 test("admin publica uma temporada completa só pelo painel", async ({ page }) => {
+  // O aluno confere pela API, com a sessão dele, o que o RLS mostra antes e depois de publicar.
+  const asStudent = await studentApi(await createAccount("Aluna"));
+  let seasonId = "";
   await signIn(page, await createAccount("Admin", "admin"));
 
   await test.step("o painel abre para o admin", async () => {
@@ -40,7 +43,7 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await edit.getByRole("button", { name: "Salvar" }).click();
     await expect(edit.getByRole("status")).toHaveText("Nível salvo.");
 
-    await page.getByText("Z8", { exact: true }).click();
+    // O <details> continua aberto depois de salvar (o React não mexe no atributo open).
     acceptNextDialog(page);
     await page.getByRole("form", { name: "Apagar o nível Z8" }).getByRole("button", { name: "Apagar nível" }).click();
     await expect(page.getByText("Z8", { exact: true })).toHaveCount(0);
@@ -64,6 +67,8 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await newSeason.getByRole("button", { name: "Criar temporada" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Temporada E2E" })).toBeVisible();
     await expect(page.getByText("Rascunho: os alunos ainda não a veem.")).toBeVisible();
+    seasonId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+    expect((await asStudent.from("seasons").select("id").eq("id", seasonId)).data).toEqual([]);
 
     // Uma questão na prova: o sorteio exige 2 válidas no banco.
     const data = page.getByRole("form", { name: "Dados da temporada" });
@@ -123,5 +128,50 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await data.getByLabel("Status").selectOption({ label: "Publicado" });
     await data.getByRole("button", { name: "Salvar episódio" }).click();
     await expect(data.getByRole("status")).toHaveText("Episódio salvo.");
+  });
+
+  await test.step("banco da prova: duas questões válidas bastam para sortear uma", async () => {
+    await page.getByRole("link", { name: "Temporada E2E" }).click();
+    await page.getByRole("link", { name: "Banco de questões da prova" }).click();
+    await expect(page.getByText("Faltam 2 questões válidas para o sorteio.")).toBeVisible();
+
+    const question = page.getByRole("form", { name: "Nova questão da prova" });
+    await question.getByLabel("Enunciado").fill("She wakes up ___ 7.");
+    await question.getByLabel("Opções").fill("at\non\nin");
+    await question.getByLabel("Número da opção certa").fill("1");
+    await question.getByRole("button", { name: "Adicionar questão" }).click();
+    await expect(question.getByRole("status")).toHaveText("Questão adicionada.");
+
+    await question.getByLabel("Lacuna (resposta escrita)").check();
+    await question.getByLabel("Enunciado").fill("I ___ coffee every morning.");
+    await question.getByLabel("Respostas aceitas").fill("drink\nhave");
+    await question.getByRole("button", { name: "Adicionar questão" }).click();
+    await expect(question.getByRole("status")).toHaveText("Questão adicionada.");
+    await expect(page.getByText("2 válidas de 2", { exact: false })).toBeVisible();
+    await expect(page.getByText(/^Faltam/)).toHaveCount(0);
+  });
+
+  await test.step("a temporada publica com o checklist completo, e só então o aluno a vê", async () => {
+    await page.getByRole("link", { name: "Temporada E2E" }).click();
+    await expect(page.getByText("Falta", { exact: true })).toHaveCount(0);
+    await page.getByRole("form", { name: "Publicar temporada" }).getByRole("button", { name: "Publicar", exact: true }).click();
+    await expect(page.getByText(/^Publicada em/)).toBeVisible();
+
+    expect((await asStudent.from("seasons").select("id").eq("id", seasonId)).data).toEqual([{ id: seasonId }]);
+    const episodes = await asStudent.from("episodes").select("id").eq("season_id", seasonId);
+    expect(episodes.data).toHaveLength(1);
+    // O aluno denuncia o episódio (o RLS só aceita denúncia de episódio que ele vê).
+    const report = await asStudent.from("video_reports").insert({ episode_id: episodes.data?.[0]?.id ?? "", reason: "broken", details: "Não carrega" });
+    expect(report.error).toBeNull();
+  });
+
+  await test.step("denúncia: o admin marca o episódio como quebrado e resolve", async () => {
+    await page.getByRole("navigation", { name: "Painel admin" }).getByRole("link", { name: "Denúncias" }).click();
+    const report = page.getByRole("article", { name: "Denúncia sobre Daily Routines in English" });
+    await expect(report).toContainText("Não toca: Não carrega");
+    await report.getByRole("button", { name: "Marcar episódio como quebrado" }).click();
+    await expect(report.getByRole("button", { name: "Tirar a marca de quebrado" })).toBeVisible();
+    await report.getByRole("button", { name: "Resolver" }).click();
+    await expect(page.getByText("Nenhuma denúncia aberta.")).toBeVisible();
   });
 });

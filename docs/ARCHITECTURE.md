@@ -1,6 +1,6 @@
 # ARCHITECTURE — EnglishFlix
 
-Status: Fase 1 (banco e RLS). Atualização: 29/11/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
+Status: Fase 3 (painel admin). Atualização: 01/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
 
 Decisões registradas em [`adr/`](adr/). Fonte da especificação: [PROMPT_MESTRE.md](PROMPT_MESTRE.md) §2, §5, §6 e §8.
 
@@ -77,6 +77,15 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 **Advisor 0029 (WARN, aceito):** o Supabase avisa que as 6 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
 
 Listas paginadas por cursor (Fase 4).
+
+## Painel admin (implementado no código, Fase 3)
+
+- **Acesso:** `requireAdmin()` (`lib/auth.ts`) lê o papel do `app_metadata` do JWT e responde 404 a quem não é admin. Roda no layout de `/admin` e de novo em cada página e Server Action (o layout não roda a cada navegação, e a ação é um POST que qualquer um pode mandar). O RLS barra a escrita de novo no banco.
+- **Escrita:** Server Actions em `app/admin/actions.ts`. Cada uma valida com zod (`lib/admin-rules.ts`, com os mesmos limites dos checks das tabelas), confere o UUID dos argumentos e devolve só mensagem, erros por campo e o que foi digitado. O erro do PostgREST vira PT-BR pela restrição (`adminErrorMessage`). A auditoria fica com o gatilho do banco.
+- **Funções do painel** (migration `admin`, `security invoker`, conferem `is_admin` por dentro): `admin_save_quiz_question` e `admin_save_exam_question` gravam questão e gabarito na mesma transação, com a regra de gabarito válido do sorteio; `admin_exam_bank` conta total, válidas e o dobro exigido. O gatilho `release_published_season` libera a temporada publicada para quem concluiu a anterior.
+- **Publicação:** o checklist (`publishChecklist`) exige episódio publicado, quiz em todos os publicados e banco com o dobro das questões da prova; a ação de publicar confere de novo. Temporada e episódio só se apagam em rascunho, porque a cascata levaria o progresso dos alunos.
+- **YouTube:** `lookupVideo` (`lib/youtube.ts`) chama o `videos.list` no servidor (1 unidade da cota) e recusa vídeo inexistente, privado, sem incorporação ou ao vivo; o episódio guarda título, canal, duração e miniatura. A CSP libera as miniaturas de `i.ytimg.com`. No CI, `YOUTUBE_API_URL` aponta para um YouTube simulado (`e2e/youtube-fake.mjs`).
+- **Leituras:** `must()` e `found()` (`lib/admin-data.ts`) lançam quando o banco falha (a página cai no `app/admin/error.tsx`, com "tentar de novo") e `found()` responde 404 sem o registro.
 
 ## Segurança e integrações
 

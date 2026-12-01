@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
+import type { Database } from "../lib/database.types";
 
 function env(name: string): string {
   const value = process.env[name];
@@ -26,7 +27,7 @@ export interface Account {
  */
 export async function createAccount(name: string, role?: "admin"): Promise<Account> {
   const account = { name, email: `${name.toLowerCase()}-${Date.now()}@example.com`, password: `Aa1-${randomUUID()}` };
-  const supabase = createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+  const supabase = createClient<Database>(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { error } = await supabase.auth.admin.createUser({
@@ -47,4 +48,22 @@ export async function signIn(page: Page, account: Account) {
   await captchaReady(page);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: `Olá, ${account.name}` })).toBeVisible();
+}
+
+/**
+ * Sessão de aluno direto na API (supabase-js com a chave publicável), para conferir o que o RLS deixa ele
+ * ver e fazer. O widget de teste do Turnstile entrega sempre este token, e a chave secreta de teste do Auth
+ * local (supabase/config.jsonc) sempre o aceita.
+ */
+export async function studentApi(account: Account) {
+  const supabase = createClient<Database>(env("NEXT_PUBLIC_SUPABASE_URL"), env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error } = await supabase.auth.signInWithPassword({
+    email: account.email,
+    password: account.password,
+    options: { captchaToken: "XXXX.DUMMY.TOKEN.XXXX" },
+  });
+  if (error) throw error;
+  return supabase;
 }
