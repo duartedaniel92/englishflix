@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import {
+  adminErrorMessage,
+  categorySchema,
+  episodeSchema,
+  examQuestionSchema,
+  publishChecklist,
+  quizQuestionSchema,
+  seasonSchema,
+  slugify,
+} from "./admin-rules";
+
+const message = (result: { success: boolean; error?: { issues: { message: string }[] } }) => result.error?.issues[0]?.message;
+
+describe("categoria", () => {
+  it("gera o slug do nome quando ele fica vazio, e recusa slug inválido", () => {
+    expect(slugify("Vida diária & Viagem")).toBe("vida-diaria-viagem");
+    expect(categorySchema.parse({ name: "Negócios", slug: "" })).toEqual({ name: "Negócios", slug: "negocios", featured: false });
+    expect(categorySchema.parse({ name: "Viagem", slug: "", featured: "on" }).featured).toBe(true);
+    expect(categorySchema.safeParse({ name: "X", slug: "Com Espaço" }).success).toBe(false);
+  });
+});
+
+describe("temporada", () => {
+  const base = {
+    level_id: "6f1c2c1e-4a8b-4c8e-9a43-2f1f4f1b2a10",
+    position: "1",
+    title: "Daily Life",
+    description: "",
+    cover_url: "",
+    exam_pass_score: "70",
+    exam_question_count: "20",
+    exam_time_limit_minutes: "30",
+    retake_cooldown_hours: "24",
+    min_watched_pct: "90",
+    exam_eligibility_pct: "80",
+  };
+
+  it("converte números e deixa a capa vazia como null", () => {
+    expect(seasonSchema.parse(base)).toMatchObject({ position: 1, cover_url: null, featured: false, exam_pass_score: 70 });
+  });
+
+  it("recusa capa sem https e nota fora de 1 a 100", () => {
+    expect(message(seasonSchema.safeParse({ ...base, cover_url: "http://x.com/a.jpg" }))).toBe("Capa: use um link https.");
+    expect(message(seasonSchema.safeParse({ ...base, exam_pass_score: "0" }))).toBe("Nota mínima: o mínimo é 1.");
+  });
+});
+
+describe("episódio", () => {
+  const episode = { title: "Aula 1", position: "1", start_s: "", end_s: "", status: "published" };
+
+  it("aceita o vídeo inteiro ou um trecho que cabe nele", () => {
+    expect(episodeSchema(600).parse(episode)).toMatchObject({ start_s: null, end_s: null });
+    expect(episodeSchema(600).parse({ ...episode, start_s: "30", end_s: "600" })).toMatchObject({ start_s: 30, end_s: 600 });
+  });
+
+  it("recusa trecho invertido ou maior que o vídeo", () => {
+    expect(episodeSchema(600).safeParse({ ...episode, start_s: "100", end_s: "90" }).success).toBe(false);
+    expect(episodeSchema(600).safeParse({ ...episode, end_s: "601" }).success).toBe(false);
+    expect(episodeSchema(600).safeParse({ ...episode, start_s: "600" }).success).toBe(false);
+  });
+});
+
+describe("questões", () => {
+  it("no quiz, lê uma opção por linha e guarda a certa a partir de 0", () => {
+    expect(quizQuestionSchema.parse({ prompt: "Pick one", options: " a \n\n b\r\nc ", correct: "2" })).toEqual({
+      p_prompt: "Pick one",
+      p_options: ["a", "b", "c"],
+      p_correct_option: 1,
+    });
+    expect(message(quizQuestionSchema.safeParse({ prompt: "P", options: "a\nb", correct: "3" }))).toBe(
+      "Opção certa: escolha o número de uma das opções.",
+    );
+    expect(quizQuestionSchema.safeParse({ prompt: "P", options: "só uma", correct: "1" }).success).toBe(false);
+  });
+
+  it("na prova, o tipo decide os campos: lacuna com respostas aceitas, listening com trecho do vídeo", () => {
+    const form = { prompt: "I ___ coffee", options: "", correct: "", accepted: "drink\nlike", media: "", media_start_s: "", media_end_s: "" };
+    expect(examQuestionSchema.parse({ ...form, type: "cloze" })).toEqual({
+      p_type: "cloze",
+      p_prompt: "I ___ coffee",
+      p_accepted_answers: ["drink", "like"],
+    });
+    expect(examQuestionSchema.safeParse({ ...form, type: "cloze", accepted: "" }).success).toBe(false);
+
+    const listening = { ...form, type: "listening", options: "yes\nno", correct: "1", media: "https://youtu.be/dQw4w9WgXcQ", media_start_s: "10" };
+    expect(examQuestionSchema.parse({ ...listening, media_end_s: "20" })).toMatchObject({
+      p_type: "listening",
+      p_correct_option: 0,
+      p_media_video_id: "dQw4w9WgXcQ",
+      p_media_start_s: 10,
+      p_media_end_s: 20,
+    });
+    expect(examQuestionSchema.safeParse({ ...listening, media_end_s: "5" }).success).toBe(false);
+    expect(examQuestionSchema.safeParse({ ...listening, media: "https://vimeo.com/1", media_end_s: "20" }).success).toBe(false);
+  });
+});
+
+describe("erros do banco", () => {
+  // Formato do PostgREST: o código do Postgres e a mensagem com o nome da restrição.
+  const unique = (constraint: string) => ({ code: "23505", message: `duplicate key value violates unique constraint "${constraint}"` });
+
+  it("diz qual valor repetiu, pela restrição", () => {
+    expect(adminErrorMessage(unique("levels_code_key"))).toBe("Já existe um nível com esse código.");
+    expect(adminErrorMessage(unique("seasons_level_position_key"))).toBe("Já existe uma temporada nessa ordem neste nível.");
+    expect(adminErrorMessage(unique("episodes_season_position_key"))).toBe("Já existe um episódio nessa ordem nesta temporada.");
+    expect(adminErrorMessage(unique("vocabulary_episode_id_term_key"))).toBe("Esse termo já está no vocabulário do episódio.");
+    expect(adminErrorMessage(unique("outra_key"))).toBe("Esse registro já existe.");
+  });
+
+  it("explica por que um nível com temporadas não sai", () => {
+    expect(
+      adminErrorMessage({
+        code: "23503",
+        message: 'update or delete on table "levels" violates foreign key constraint "seasons_level_id_fkey" on table "seasons"',
+      }),
+    ).toBe("O nível tem temporadas: mova ou apague as temporadas antes.");
+  });
+
+  it("traduz os códigos das funções do painel e o RLS, e cai numa mensagem genérica no resto", () => {
+    expect(adminErrorMessage({ code: "P0001", message: "invalid_answer_key" })).toBe("A opção certa precisa ser uma das opções.");
+    expect(adminErrorMessage({ code: "P0001", message: "question_not_found" })).toBe("A questão não existe mais. Recarregue a página.");
+    expect(adminErrorMessage({ code: "42501", message: "new row violates row-level security policy" })).toBe("Só o admin pode fazer isso.");
+    expect(adminErrorMessage({ code: "08006", message: "connection failure" })).toBe("Não deu para salvar agora. Tente de novo.");
+  });
+});
+
+describe("checklist de publicação", () => {
+  const ready = { publishedEpisodes: 3, episodesWithoutQuiz: [], bank: { valid: 40, needed: 40 } };
+
+  it("libera com episódio publicado, quiz em todos e banco com o dobro das questões", () => {
+    expect(publishChecklist(ready).ready).toBe(true);
+  });
+
+  it("barra sem episódio publicado", () => {
+    expect(publishChecklist({ ...ready, publishedEpisodes: 0 }).ready).toBe(false);
+  });
+
+  it("barra episódio publicado sem quiz e diz qual", () => {
+    const checklist = publishChecklist({ ...ready, episodesWithoutQuiz: ["Aula 2"] });
+    expect(checklist.ready).toBe(false);
+    expect(checklist.items.find((item) => !item.ok)?.detail).toBe("Falta em: Aula 2");
+  });
+
+  it("barra banco com uma questão a menos que o sorteio exige", () => {
+    const checklist = publishChecklist({ ...ready, bank: { valid: 39, needed: 40 } });
+    expect(checklist.ready).toBe(false);
+    expect(checklist.items.find((item) => !item.ok)?.detail).toBe("39 válidas de 40");
+  });
+});

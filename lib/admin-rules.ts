@@ -1,0 +1,248 @@
+import { z } from "zod";
+import { youtubeVideoId } from "./youtube";
+
+// Validação dos formulários do painel. Os limites repetem os checks das tabelas, para o erro sair em
+// PT-BR antes de chegar ao banco; o banco confere de novo.
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** "Vida diária & Viagem" -> "vida-diaria-viagem". */
+export const slugify = (value: string): string =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+const required = (label: string, max: number) =>
+  z.string().trim().min(1, { error: `Informe ${label}.` }).max(max, { error: `Use no máximo ${max} caracteres em ${label}.` });
+
+const integer = (label: string, min: number, max: number) =>
+  z.coerce
+    .number({ error: `${label}: informe um número.` })
+    .int({ error: `${label}: use um número inteiro.` })
+    .min(min, { error: `${label}: o mínimo é ${min}.` })
+    .max(max, { error: `${label}: o máximo é ${max}.` });
+
+/** Segundos opcionais: campo vazio vira null. */
+const seconds = (label: string) => z.union([z.literal("").transform(() => null), integer(label, 0, 86_400)]);
+
+// Checkbox desmarcado não vai no formulário.
+const checkbox = z.literal("on").optional().transform((value) => value === "on");
+
+/** Uma por linha, sem linhas vazias. */
+const lines = (value: string) =>
+  value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+const options = z
+  .string()
+  .transform(lines)
+  .pipe(
+    z
+      .array(z.string().max(200, { error: "Use no máximo 200 caracteres em cada opção." }))
+      .min(2, { error: "Escreva de 2 a 6 opções, uma por linha." })
+      .max(6, { error: "Escreva de 2 a 6 opções, uma por linha." }),
+  );
+
+// A opção certa é digitada a partir de 1 (como aparece para o admin) e guardada a partir de 0.
+const correct = integer("Opção certa", 1, 6);
+const correctExists = (q: { options: string[]; correct: number }) => q.correct <= q.options.length;
+const CORRECT_ERROR = { error: "Opção certa: escolha o número de uma das opções.", path: ["correct"] };
+
+export const levelSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z][A-Z0-9+]{0,5}$/, { error: "Código: use letras maiúsculas e números, como B1 ou C2+." }),
+  position: integer("Ordem", 1, 1000),
+});
+
+export const categorySchema = z
+  .object({ name: required("o nome", 60), slug: z.string().trim(), featured: checkbox })
+  .transform((category) => ({ ...category, slug: category.slug || slugify(category.name) }))
+  .refine((category) => SLUG.test(category.slug), { error: "Slug: use letras minúsculas, números e hífens.", path: ["slug"] });
+
+export const seasonSchema = z.object({
+  level_id: z.uuid({ error: "Escolha o nível." }),
+  position: integer("Ordem", 1, 1000),
+  title: required("o título", 120),
+  description: z.string().trim().max(2000, { error: "Use no máximo 2000 caracteres na descrição." }),
+  cover_url: z
+    .union([z.literal(""), z.string().trim().regex(/^https:\/\/\S+$/, { error: "Capa: use um link https." })])
+    .transform((url) => url || null),
+  featured: checkbox,
+  exam_pass_score: integer("Nota mínima", 1, 100),
+  exam_question_count: integer("Questões na prova", 1, 100),
+  exam_time_limit_minutes: integer("Tempo da prova", 5, 180),
+  retake_cooldown_hours: integer("Espera entre tentativas", 0, 720),
+  min_watched_pct: integer("Assistido para concluir", 1, 100),
+  exam_eligibility_pct: integer("Episódios para liberar a prova", 0, 100),
+});
+
+/** Edição do episódio; o trecho precisa caber no vídeo (durationS vem do YouTube). */
+export const episodeSchema = (durationS: number) =>
+  z
+    .object({
+      title: required("o título", 160),
+      position: integer("Ordem", 1, 1000),
+      start_s: seconds("Início"),
+      end_s: seconds("Fim"),
+      status: z.enum(["draft", "published"]),
+    })
+    .refine((e) => e.end_s === null || (e.end_s > (e.start_s ?? 0) && e.end_s <= durationS), {
+      error: `Fim: precisa ser depois do início e até o fim do vídeo (${durationS} s).`,
+      path: ["end_s"],
+    })
+    .refine((e) => (e.start_s ?? 0) < durationS, { error: `Início: o vídeo tem ${durationS} s.`, path: ["start_s"] });
+
+export const vocabularySchema = z.object({
+  term: required("o termo", 80),
+  definition_pt: required("a definição", 300),
+  example: z.string().trim().max(300, { error: "Use no máximo 300 caracteres no exemplo." }),
+});
+
+export const quizQuestionSchema = z
+  .object({ prompt: required("a pergunta", 500), options, correct })
+  .refine(correctExists, CORRECT_ERROR)
+  .transform((q) => ({ p_prompt: q.prompt, p_options: q.options, p_correct_option: q.correct - 1 }));
+
+const examPrompt = required("o enunciado", 1000);
+
+/** Questão da prova ou do nivelamento: o tipo decide quais campos valem; os outros são ignorados. */
+export const examQuestionSchema = z
+  .discriminatedUnion("type", [
+    z.object({ type: z.literal("mcq"), prompt: examPrompt, options, correct }),
+    z.object({
+      type: z.literal("listening"),
+      prompt: examPrompt,
+      options,
+      correct,
+      media: z.string().transform((link, ctx) => {
+        const id = youtubeVideoId(link);
+        if (!id) ctx.addIssue({ code: "custom", error: "Trecho: cole o link do vídeo do YouTube." });
+        return id ?? "";
+      }),
+      media_start_s: integer("Início do trecho", 0, 86_400),
+      media_end_s: integer("Fim do trecho", 1, 86_400),
+    }),
+    z.object({
+      type: z.literal("cloze"),
+      prompt: examPrompt,
+      accepted: z
+        .string()
+        .transform(lines)
+        .pipe(
+          z
+            .array(z.string().max(100, { error: "Use no máximo 100 caracteres em cada resposta." }))
+            .min(1, { error: "Escreva as respostas aceitas, uma por linha." })
+            .max(20, { error: "Use no máximo 20 respostas aceitas." }),
+        ),
+    }),
+  ])
+  .refine((q) => q.type === "cloze" || correctExists(q), CORRECT_ERROR)
+  .refine((q) => q.type !== "listening" || q.media_end_s > q.media_start_s, {
+    error: "Fim do trecho: precisa ser depois do início.",
+    path: ["media_end_s"],
+  })
+  .transform((q) =>
+    q.type === "cloze"
+      ? { p_type: q.type, p_prompt: q.prompt, p_accepted_answers: q.accepted }
+      : {
+          p_type: q.type,
+          p_prompt: q.prompt,
+          p_options: q.options,
+          p_correct_option: q.correct - 1,
+          ...(q.type === "listening" && {
+            p_media_video_id: q.media,
+            p_media_start_s: q.media_start_s,
+            p_media_end_s: q.media_end_s,
+          }),
+        },
+  );
+
+export const reportSchema = z.object({ status: z.enum(["resolved", "dismissed"]) });
+
+const GENERIC_ERROR = "Não deu para salvar agora. Tente de novo.";
+
+// Restrições de unicidade, pelo nome que o Postgres dá (tabela_coluna_key).
+const UNIQUE_ERRORS: Record<string, string> = {
+  levels_code_key: "Já existe um nível com esse código.",
+  levels_position_key: "Já existe um nível nessa ordem.",
+  categories_slug_key: "Já existe uma categoria com esse slug.",
+  seasons_level_position_key: "Já existe uma temporada nessa ordem neste nível.",
+  episodes_season_position_key: "Já existe um episódio nessa ordem nesta temporada.",
+  vocabulary_episode_id_term_key: "Esse termo já está no vocabulário do episódio.",
+};
+
+// Chaves estrangeiras com "on delete restrict": o que impede apagar.
+const FOREIGN_KEY_ERRORS: Record<string, string> = {
+  seasons_level_id_fkey: "O nível tem temporadas: mova ou apague as temporadas antes.",
+  certificates_level_id_fkey: "O nível já tem certificados emitidos e não pode ser apagado.",
+};
+
+// Códigos das exceções das funções do painel (migration admin).
+const FUNCTION_ERRORS: Record<string, string> = {
+  invalid_answer_key: "A opção certa precisa ser uma das opções.",
+  question_not_found: "A questão não existe mais. Recarregue a página.",
+  not_admin: "Só o admin pode fazer isso.",
+};
+
+/** Erro do PostgREST em PT-BR, pelo código do Postgres e pelo nome da restrição, sem mostrar detalhe interno. */
+export function adminErrorMessage(error: { code?: string; message?: string }): string {
+  const message = error.message ?? "";
+  const constraint = /constraint "([^"]+)"/.exec(message)?.[1] ?? "";
+  switch (error.code) {
+    case "23505":
+      return UNIQUE_ERRORS[constraint] ?? "Esse registro já existe.";
+    case "23503":
+      return FOREIGN_KEY_ERRORS[constraint] ?? "Há registros ligados a este. Apague-os antes.";
+    case "P0001":
+      return FUNCTION_ERRORS[message] ?? GENERIC_ERROR;
+    case "42501":
+      return "Só o admin pode fazer isso.";
+    default:
+      return GENERIC_ERROR;
+  }
+}
+
+export interface ChecklistItem {
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+/**
+ * O que a temporada precisa para ser publicada: o aluno precisa ter o que assistir, o quiz de cada episódio
+ * (sem ele, o episódio conclui só com o vídeo) e um banco de prova que dê para sortear (o start_exam exige
+ * o dobro das questões da prova, contando só as válidas).
+ */
+export function publishChecklist(input: {
+  publishedEpisodes: number;
+  episodesWithoutQuiz: string[];
+  bank: { valid: number; needed: number };
+}): { items: ChecklistItem[]; ready: boolean } {
+  const { publishedEpisodes, episodesWithoutQuiz, bank } = input;
+  const items: ChecklistItem[] = [
+    {
+      label: "Pelo menos um episódio publicado",
+      ok: publishedEpisodes > 0,
+      detail: `${publishedEpisodes} ${publishedEpisodes === 1 ? "publicado" : "publicados"}`,
+    },
+    {
+      label: "Quiz em todos os episódios publicados",
+      ok: episodesWithoutQuiz.length === 0,
+      detail: episodesWithoutQuiz.length ? `Falta em: ${episodesWithoutQuiz.join(", ")}` : "Completo",
+    },
+    {
+      label: "Banco da prova com o dobro das questões da prova",
+      ok: bank.valid >= bank.needed,
+      detail: `${bank.valid} válidas de ${bank.needed}`,
+    },
+  ];
+  return { items, ready: items.every((item) => item.ok) };
+}
