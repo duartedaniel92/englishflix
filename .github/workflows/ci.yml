@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, tipos, testes, audit, build e E2E
+    name: Lint, tipos, testes e audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -32,6 +32,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --audit-level=high
+
+  e2e:
+    name: Build e E2E com o Supabase local (cadastro até a home)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Chave de site de teste da Cloudflare: o widget sempre passa (a secreta de teste está no config.jsonc).
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Só o que o fluxo usa: banco, Auth, API (Kong + PostgREST) e Mailpit, que recebe os e-mails.
+      - run: npx supabase start -x studio,imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Aponta o app para o Supabase local
+        run: |
+          npx supabase status -o env > supabase.env
+          echo "Variáveis do supabase status: $(cut -d= -f1 supabase.env | tr '\n' ' ')"
+          sed -n -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/p' -e 's/^PUBLISHABLE_KEY=/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=/p' supabase.env | tr -d '"' >> "$GITHUB_ENV"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -76,7 +100,7 @@ jobs:
   deploy-banco:
     name: Deploy do banco (projeto de dev)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [quality, banco, secrets]
+    needs: [quality, banco, e2e, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

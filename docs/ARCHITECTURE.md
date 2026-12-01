@@ -31,8 +31,8 @@ flowchart LR
 | Validação | Zod em toda fronteira | Tipo e regra no mesmo lugar | — | Env na Fase 0 |
 | Testes | Vitest (unitários e banco com PGlite) + Playwright | Comportamento, não implementação; banco testado sem Docker ([ADR 0003](adr/0003-testes-e-deploy-do-banco.md)) | E2E só em fluxo crítico; o PGlite é um dublê (o Postgres real do Supabase valida no CI) | Fase 0 (unitários e E2E); Fase 1 (banco) |
 | Hospedagem | Vercel (Hobby) e Supabase em São Paulo ([ADR 0004](adr/0004-regiao-sao-paulo.md)) | Preview por PR; banco e funções perto do aluno | Uso não comercial; funções vão para `gru1` na Fase 2 | Fase 0 (Vercel); Fase 1 (banco) |
-| Rate limit | Upstash Ratelimit | Funciona entre instâncias serverless | Cota do plano gratuito | Planejado (Fase 2) |
-| CAPTCHA | Cloudflare Turnstile | Gratuito e sem rastreamento invasivo | — | Planejado (Fase 2) |
+| Rate limit | Upstash Ratelimit | Funciona entre instâncias serverless | Cota do plano gratuito | Implementado (Fase 2): cadastro, login e recuperação, 5 por minuto por IP; sem Upstash, falha fechada em produção |
+| CAPTCHA | Cloudflare Turnstile | Gratuito e sem rastreamento invasivo | — | Implementado (Fase 2) pelo CAPTCHA do Supabase Auth: cadastro, login e recuperação |
 
 ## Pastas e responsabilidades
 
@@ -66,7 +66,7 @@ Funções do aluno (RPC no schema `public`; `SECURITY DEFINER` com `search_path`
 | `record_progress(episode, position_s, watched_pct)` | Salva a posição; o assistido nunca diminui e não passa de 2× o tempo real desde o primeiro registro, mais 30 s |
 | `submit_quiz(episode, answers)` | Corrige, guarda a melhor nota e devolve a opção certa (é prática) |
 | `start_exam(season)` | Sorteia as questões (só as de gabarito válido para o tipo) e as entrega sem a resposta, ou retoma a tentativa aberta da temporada |
-| `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada e libera a seguinte. Devolve só se acertou cada questão |
+| `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada, libera a seguinte e rende XP (a reprovada não rende). Devolve só se acertou cada questão |
 | `export_my_data()` | JSON com os dados do aluno (`security invoker`: o RLS vale) |
 | `delete_my_account()` | Apaga o usuário; os dados vão em cascata e as denúncias ficam anônimas |
 
@@ -74,13 +74,16 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 
 **Erros das funções:** exceção com um código em inglês na mensagem: `not_authenticated`, `track_unavailable`, `episode_unavailable`, `quiz_unavailable`, `season_locked`, `exam_in_progress`, `exam_cooldown`, `exam_not_eligible`, `exam_unavailable`, `attempt_not_open`. O app traduz para o contrato único `{ code, message }`, em PT-BR e sem vazar detalhe interno. Uma tentativa vencida bloqueia a próxima (`exam_in_progress`) até o app enviá-la com `submit_exam`, que corrige o rascunho salvo a tempo.
 
+**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 6 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
+
 Listas paginadas por cursor (Fase 4).
 
 ## Segurança e integrações
 
 - Papel de admin em `app_metadata` (nunca em `user_metadata`); `/admin` checado no servidor **e** por RLS.
 - Chave secreta do Supabase só no servidor. O `next.config.ts` chama `assertNoPublicSecrets()` (`lib/env.ts`): o build e o dev falham se alguma variável `NEXT_PUBLIC_*` guardar chave secreta, antes de o Next copiar o valor para o JavaScript do navegador (Fase 0).
-- Headers (CSP com nonce, HSTS, `frame-ancestors 'none'` etc.) na Fase 2. Trade-off a decidir em ADR: nonce obriga renderização dinâmica, o que conflita com cache das listas públicas.
+- Headers: CSP com nonce no `proxy.ts` e os fixos no `next.config.ts`; toda página é dinâmica ([ADR 0005](adr/0005-csp-com-nonce.md)).
+- Auth: Server Actions validam com zod e chamam o Supabase Auth; a sessão fica em cookies httpOnly (`@supabase/ssr`), o `proxy.ts` a renova a cada requisição e `getSession()` (`lib/auth.ts`) verifica o JWT uma vez por requisição. Os links do e-mail usam `token_hash` e vão para `/auth/confirm`, que leva a um destino fixo por tipo (sem parâmetro `next`, então sem redirecionamento aberto). Erros do Auth viram mensagens em português sem dizer se o e-mail existe (`lib/auth-rules.ts`).
 - YouTube: só o player oficial (`youtube-nocookie.com`), com crédito ao canal; nunca baixar nem esconder controles.
 
 ## Ambientes e operação
