@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { adminErrorMessage, categorySchema, levelSchema } from "@/lib/admin-rules";
+import { loadChecklist, loadExamBank } from "@/lib/admin-data";
+import { adminErrorMessage, categorySchema, isId, levelSchema, newSeasonSchema, seasonSchema } from "@/lib/admin-rules";
 import { requireAdmin } from "@/lib/auth";
 import type { YoutubeVideo } from "@/lib/youtube";
 
@@ -20,7 +22,7 @@ export type AdminState =
   | undefined;
 
 const GONE = "Esse registro não existe mais. Recarregue a página.";
-const isId = (id: unknown): id is string => z.uuid().safeParse(id).success;
+const UNAVAILABLE = "Não deu para conferir agora. Tente de novo.";
 
 /** O que foi digitado, para voltar nos campos depois de um erro. Campo repetido vira uma linha por valor. */
 function typed(formData: FormData): Record<string, string> {
@@ -93,3 +95,101 @@ export async function deleteCategory(id: string): Promise<AdminState> {
   return saved("Categoria apagada.");
 }
 
+// Temporadas
+
+/** Cria em rascunho, no fim da trilha do nível; o resto se preenche na página da temporada. */
+export async function createSeason(_: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  const parsed = newSeasonSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+
+  const last = await supabase
+    .from("seasons")
+    .select("position")
+    .eq("level_id", parsed.data.level_id)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (last.error) return failed(last.error, formData);
+  const { data, error } = await supabase
+    .from("seasons")
+    .insert({ ...parsed.data, position: (last.data?.position ?? 0) + 1 })
+    .select("id")
+    .single();
+  if (error) return failed(error, formData);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/temporadas/${data.id}`);
+}
+
+export async function updateSeason(id: string, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const parsed = seasonSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+  const categories = formData.getAll("categories");
+  if (!categories.every(isId)) return { message: "Categoria inválida. Recarregue a página.", values: typed(formData) };
+
+  const current = await supabase.from("seasons").select("status, exam_question_count").eq("id", id).maybeSingle();
+  if (current.error) return failed(current.error, formData);
+  if (!current.data) return { message: GONE };
+  // Publicada: mais questões na prova só se o banco aguentar o sorteio (o dobro), senão o aluno trava.
+  const count = parsed.data.exam_question_count;
+  if (current.data.status === "published" && count > current.data.exam_question_count) {
+    const bank = await loadExamBank(supabase, id).catch(() => null);
+    if (!bank) return { message: UNAVAILABLE, values: typed(formData) };
+    if (bank.valid < 2 * count) {
+      return {
+        fieldErrors: { exam_question_count: [`A temporada está publicada e o banco tem ${bank.valid} questões válidas: ${count} na prova pedem ${2 * count}.`] },
+        values: typed(formData),
+      };
+    }
+  }
+
+  const update = await supabase.from("seasons").update(parsed.data).eq("id", id);
+  if (update.error) return failed(update.error, formData);
+  // Categorias: tira as desmarcadas e põe as novas (as que ficaram não mudam, e o audit_log não enche).
+  const removed = categories.length
+    ? await supabase.from("season_categories").delete().eq("season_id", id).not("category_id", "in", `(${categories.join(",")})`)
+    : await supabase.from("season_categories").delete().eq("season_id", id);
+  if (removed.error) return failed(removed.error, formData);
+  if (categories.length) {
+    const added = await supabase
+      .from("season_categories")
+      .upsert(categories.map((category_id) => ({ season_id: id, category_id })), { onConflict: "season_id,category_id", ignoreDuplicates: true });
+    if (added.error) return failed(added.error, formData);
+  }
+  return saved("Temporada salva.");
+}
+
+/** Publica só com o checklist completo, conferido aqui (a página também mostra, mas o POST pode vir de fora). */
+export async function publishSeason(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const checklist = await loadChecklist(supabase, id).catch(() => null);
+  if (!checklist) return { message: UNAVAILABLE };
+  const missing = checklist.items.filter((item) => !item.ok);
+  if (missing.length) return { message: `Ainda falta: ${missing.map((item) => `${item.label} (${item.detail})`).join("; ")}.` };
+
+  const { error } = await supabase.from("seasons").update({ status: "published" }).eq("id", id);
+  if (error) return failed(error);
+  return saved("Temporada publicada: os alunos já podem vê-la.");
+}
+
+export async function unpublishSeason(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const { error } = await supabase.from("seasons").update({ status: "draft" }).eq("id", id);
+  if (error) return failed(error);
+  return saved("A temporada voltou para rascunho: os alunos não a veem mais.");
+}
+
+/** Só em rascunho: apagar leva junto, em cascata, os episódios, as questões e o progresso dos alunos nela. */
+export async function deleteSeason(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const { data, error } = await supabase.from("seasons").delete().eq("id", id).eq("status", "draft").select("id");
+  if (error) return failed(error);
+  if (!data.length) return { message: "Só dá para apagar uma temporada em rascunho." };
+  revalidatePath("/admin", "layout");
+  redirect("/admin/temporadas");
+}

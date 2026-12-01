@@ -4,6 +4,8 @@ import {
   categorySchema,
   episodeSchema,
   examQuestionSchema,
+  isId,
+  newSeasonSchema,
   publishChecklist,
   quizQuestionSchema,
   seasonSchema,
@@ -43,6 +45,20 @@ describe("temporada", () => {
   it("recusa capa sem https e nota fora de 1 a 100", () => {
     expect(message(seasonSchema.safeParse({ ...base, cover_url: "http://x.com/a.jpg" }))).toBe("Capa: use um link https.");
     expect(message(seasonSchema.safeParse({ ...base, exam_pass_score: "0" }))).toBe("Nota mínima: o mínimo é 1.");
+  });
+
+  it("nova temporada pede só o nível e o título", () => {
+    expect(newSeasonSchema.parse({ level_id: base.level_id, title: " Daily Life " })).toEqual({ level_id: base.level_id, title: "Daily Life" });
+    expect(message(newSeasonSchema.safeParse({ level_id: "", title: "Daily Life" }))).toBe("Escolha o nível.");
+    expect(message(newSeasonSchema.safeParse({ level_id: base.level_id, title: " " }))).toBe("Informe o título.");
+  });
+});
+
+describe("identificador vindo do formulário", () => {
+  it("aceita só UUID", () => {
+    expect(isId("6f1c2c1e-4a8b-4c8e-9a43-2f1f4f1b2a10")).toBe(true);
+    expect(isId("1 or 1=1")).toBe(false);
+    expect(isId(null)).toBe(false);
   });
 });
 

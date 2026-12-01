@@ -1,14 +1,26 @@
+import { notFound } from "next/navigation";
 import { z } from "zod";
 import { publishChecklist } from "./admin-rules";
 import type { createClient } from "./supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
+// A resposta do Supabase é uma união (sucesso ou falha): o tipo do dado sai direto do campo `data`.
+type Response = { data: unknown; error: { message: string } | null };
 
 /** Dados de uma leitura do painel. Se o banco falhar, lança: a página cai no error.tsx, com "tentar de novo". */
-export function must<T>(result: { data: T | null; error: { message: string } | null }): T {
+export function must<R extends Response>(result: R): NonNullable<R["data"]> {
   if (result.error) throw new Error(result.error.message);
-  if (result.data === null) throw new Error("Leitura sem dados.");
-  return result.data;
+  const { data } = result;
+  if (data === null || data === undefined) throw new Error("Leitura sem dados.");
+  return data;
+}
+
+/** Um registro pelo ID (com maybeSingle): sem ele, a página responde 404; se o banco falhar, lança. */
+export function found<R extends Response>(result: R): NonNullable<R["data"]> {
+  if (result.error) throw new Error(result.error.message);
+  const { data } = result;
+  if (data === null || data === undefined) notFound();
+  return data;
 }
 
 const examBank = z.object({ total: z.number(), valid: z.number(), needed: z.number() });

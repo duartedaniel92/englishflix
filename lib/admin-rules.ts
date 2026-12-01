@@ -67,6 +67,15 @@ export const categorySchema = z
   .transform((category) => ({ ...category, slug: category.slug || slugify(category.name) }))
   .refine((category) => SLUG.test(category.slug), { error: "Slug: use letras minúsculas, números e hífens.", path: ["slug"] });
 
+/** IDs que chegam de fora (parâmetro de rota, argumento de Server Action) só seguem se forem UUID. */
+export const isId = (value: unknown): value is string => z.uuid().safeParse(value).success;
+
+/** A temporada nasce em rascunho só com o nível e o título; o resto vem com os padrões da tabela. */
+export const newSeasonSchema = z.object({
+  level_id: z.uuid({ error: "Escolha o nível." }),
+  title: required("o título", 120),
+});
+
 export const seasonSchema = z.object({
   level_id: z.uuid({ error: "Escolha o nível." }),
   position: integer("Ordem", 1, 1000),

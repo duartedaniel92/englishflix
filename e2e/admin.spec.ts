@@ -55,4 +55,26 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await page.getByText("Podcasts E2E", { exact: true }).click();
     await expect(page.getByRole("form", { name: "Editar a categoria Podcasts E2E" }).getByLabel(/^Slug/)).toHaveValue("podcasts-e2e");
   });
+
+  await test.step("temporada: nasce em rascunho e não publica com o checklist incompleto", async () => {
+    await page.getByRole("navigation", { name: "Painel admin" }).getByRole("link", { name: "Temporadas" }).click();
+    const newSeason = page.getByRole("form", { name: "Nova temporada" });
+    await newSeason.getByLabel("Nível").selectOption({ label: "B1" });
+    await newSeason.getByLabel("Título").fill("Temporada E2E");
+    await newSeason.getByRole("button", { name: "Criar temporada" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Temporada E2E" })).toBeVisible();
+    await expect(page.getByText("Rascunho: os alunos ainda não a veem.")).toBeVisible();
+
+    // Uma questão na prova: o sorteio exige 2 válidas no banco.
+    const data = page.getByRole("form", { name: "Dados da temporada" });
+    await data.getByLabel("Questões na prova").fill("1");
+    await data.getByLabel("Podcasts E2E").check();
+    await data.getByRole("button", { name: "Salvar temporada" }).click();
+    await expect(data.getByRole("status")).toHaveText("Temporada salva.");
+    await expect(page.getByText("0 válidas de 2")).toBeVisible();
+
+    const publish = page.getByRole("form", { name: "Publicar temporada" });
+    await publish.getByRole("button", { name: "Publicar", exact: true }).click();
+    await expect(publish.getByRole("alert")).toContainText("Ainda falta");
+  });
 });
