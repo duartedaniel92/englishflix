@@ -323,3 +323,11 @@ export function examAnswerText(question: StoredExamQuestion): string {
   const option = correct === null ? undefined : jsonStrings(question.options)[correct];
   return correct === null || option === undefined ? `a opção certa não existe (${OUT_OF_DRAW})` : `${correct + 1}. ${option}`;
 }
+
+/** Motivos que o aluno escolhe ao denunciar um vídeo (check da tabela video_reports). */
+export const REPORT_REASONS: Record<string, string> = {
+  broken: "Não toca",
+  private: "Ficou privado",
+  removed: "Foi removido",
+  other: "Outro motivo",
+};

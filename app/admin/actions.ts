@@ -13,6 +13,7 @@ import {
   levelSchema,
   newSeasonSchema,
   quizQuestionSchema,
+  reportSchema,
   seasonSchema,
   vocabularySchema,
 } from "@/lib/admin-rules";
@@ -369,4 +370,28 @@ export async function deleteExamQuestion(id: string): Promise<AdminState> {
   const { error } = await supabase.from("exam_questions").delete().eq("id", id);
   if (error) return failed(error);
   return saved("Questão apagada.");
+}
+
+// Denúncias
+
+export async function closeReport(id: string, status: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  const parsed = reportSchema.safeParse({ status });
+  if (!isId(id) || !parsed.success) return { message: GONE };
+  const { error } = await supabase
+    .from("video_reports")
+    .update({ status: parsed.data.status, resolved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "open");
+  if (error) return failed(error);
+  return saved(parsed.data.status === "resolved" ? "Denúncia resolvida." : "Denúncia descartada.");
+}
+
+/** A marca de quebrado fica no episódio; o que o aluno vê com ela chega no catálogo e no player (Fases 4 e 5). */
+export async function setEpisodeBroken(episodeId: string, broken: boolean): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(episodeId) || typeof broken !== "boolean") return { message: GONE };
+  const { error } = await supabase.from("episodes").update({ is_broken: broken }).eq("id", episodeId);
+  if (error) return failed(error);
+  return saved(broken ? "Episódio marcado como quebrado." : "Marca de quebrado retirada.");
 }
