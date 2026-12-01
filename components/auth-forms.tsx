@@ -3,7 +3,15 @@
 import Link from "next/link";
 import Script from "next/script";
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
-import { type FormState, requestPasswordReset, signIn, signUp, updatePassword } from "@/app/actions/auth";
+import {
+  deleteAccount,
+  type FormState,
+  requestPasswordReset,
+  signIn,
+  signUp,
+  updatePassword,
+  updateProfile,
+} from "@/app/actions/auth";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
@@ -187,6 +195,40 @@ export function NewPasswordForm() {
       <Field label="Senha nova" name="password" type="password" autoComplete="new-password" state={state} hint={PASSWORD_HINT} />
       <Message state={state} />
       <Submit pending={pending}>Salvar senha</Submit>
+    </form>
+  );
+}
+
+export function ProfileForm({ displayName, weeklyGoal }: { displayName: string; weeklyGoal: number }) {
+  // O estado inicial traz os valores salvos, que o Field mostra como defaultValue.
+  const [state, action, pending] = useActionState(updateProfile, {
+    values: { display_name: displayName, weekly_goal_minutes: String(weeklyGoal) },
+  });
+  return (
+    <form action={action} className="grid gap-4">
+      <Field label="Nome" name="display_name" autoComplete="name" state={state} />
+      <Field
+        label="Meta semanal (minutos)"
+        name="weekly_goal_minutes"
+        type="number"
+        autoComplete="off"
+        state={state}
+        hint="Entre 10 e 1200 minutos."
+      />
+      {state?.done && <p role="status">Perfil salvo.</p>}
+      <Message state={state} />
+      <Submit pending={pending}>Salvar</Submit>
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteAccount, undefined);
+  return (
+    <form action={action} className="grid gap-4">
+      <Field label="Para confirmar, digite EXCLUIR" name="confirm" autoComplete="off" state={state} />
+      <Message state={state} />
+      <Submit pending={pending}>Excluir minha conta</Submit>
     </form>
   );
 }

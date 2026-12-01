@@ -4,7 +4,16 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth";
-import { authErrorMessage, emailSchema, newPasswordSchema, signInSchema, signUpSchema, TERMS_VERSION } from "@/lib/auth-rules";
+import {
+  authErrorMessage,
+  deleteAccountSchema,
+  emailSchema,
+  newPasswordSchema,
+  profileSchema,
+  signInSchema,
+  signUpSchema,
+  TERMS_VERSION,
+} from "@/lib/auth-rules";
 import { rateLimited } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -87,4 +96,28 @@ export async function updatePassword(_: FormState, formData: FormData): Promise<
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) return { message: authErrorMessage(error.code) };
   redirect("/");
+}
+
+export async function updateProfile(_: FormState, formData: FormData): Promise<FormState> {
+  const { supabase, userId } = await requireSession();
+  const values = keep(formData, "display_name", "weekly_goal_minutes");
+  const parsed = profileSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+
+  // O privilégio de coluna só deixa o aluno mudar o nome e a meta, e o RLS, só o próprio perfil.
+  const { error } = await supabase.from("profiles").update(parsed.data).eq("id", userId);
+  if (error) return { message: "Não deu para salvar agora. Tente de novo.", values };
+  return { done: true, values };
+}
+
+export async function deleteAccount(_: FormState, formData: FormData): Promise<FormState> {
+  const { supabase } = await requireSession();
+  const parsed = deleteAccountSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { message: "Não deu para excluir a conta agora. Tente de novo." };
+  // A conta já não existe: sair só apaga os cookies da sessão.
+  await supabase.auth.signOut();
+  redirect("/?conta=excluida");
 }

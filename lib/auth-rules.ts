@@ -16,8 +16,10 @@ const password = z
   .regex(/[A-Z]/, { error: "Inclua uma letra maiúscula." })
   .regex(/[0-9]/, { error: "Inclua um número." });
 
+const displayName = z.string().trim().min(1, { error: "Informe seu nome." }).max(60, { error: "Use no máximo 60 caracteres." });
+
 export const signUpSchema = z.object({
-  display_name: z.string().trim().min(1, { error: "Informe seu nome." }).max(60, { error: "Use no máximo 60 caracteres." }),
+  display_name: displayName,
   email,
   password,
   consent: z.literal("on", { error: "Para criar a conta, confirme a idade e aceite os termos." }),
@@ -31,6 +33,20 @@ export const signInSchema = z.object({
 export const emailSchema = z.object({ email });
 
 export const newPasswordSchema = z.object({ password });
+
+// Os limites do banco (profiles.weekly_goal_minutes entre 10 e 1200).
+export const profileSchema = z.object({
+  display_name: displayName,
+  weekly_goal_minutes: z.coerce
+    .number({ error: "Informe a meta em minutos." })
+    .int({ error: "Use minutos inteiros." })
+    .min(10, { error: "A meta mínima é de 10 minutos." })
+    .max(1200, { error: "A meta máxima é de 1200 minutos." }),
+});
+
+export const deleteAccountSchema = z.object({
+  confirm: z.literal("EXCLUIR", { error: "Digite EXCLUIR para confirmar." }),
+});
 
 // Códigos do Supabase Auth. O resto vira a mensagem genérica, sem detalhe interno.
 const MESSAGES: Record<string, string> = {
