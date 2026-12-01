@@ -122,7 +122,8 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await quiz.getByLabel("Número da opção certa").fill("2");
     await quiz.getByRole("button", { name: "Adicionar pergunta" }).click();
     await expect(quiz.getByRole("status")).toHaveText("Pergunta adicionada.");
-    await page.getByText("What time does she wake up?", { exact: true }).click();
+    // Só o resumo: a área de texto da edição também traz a pergunta como texto.
+    await page.locator("summary").filter({ hasText: "What time does she wake up?" }).click();
     await expect(page.getByText("At 7 (certa)")).toBeVisible();
 
     const data = page.getByRole("form", { name: "Dados do episódio" });
