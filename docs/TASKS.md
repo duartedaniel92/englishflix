@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0 e 1 concluídas; Fase 2 em andamento ([PR #7](https://github.com/duartedaniel92/englishflix/pull/7), rascunho). Atualização: 30/11/2026.
+Status: Fases 0, 1 e 2 concluídas; Fase 3 em andamento (branch `feat/fase-3-admin`). Atualização: 30/11/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -10,8 +10,8 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | --- | --- | --- | --- |
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
 | 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Concluída em 29/11: PRs [#5](https://github.com/duartedaniel92/englishflix/pull/5) e [#6](https://github.com/duartedaniel92/englishflix/pull/6) mescladas e aplicadas em São Paulo; advisors sem ERROR; regras provadas também no banco remoto |
-| 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Concluída em 30/11: CI verde na [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) e cadastro real no preview (F2.8); falta o merge |
-| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | A fazer |
+| 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Concluída em 30/11: [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) mesclada (`719835c`), CI da `main` verde e o `deploy-banco` aplicou a `exam_xp`; cadastro real no preview (F2.8) |
+| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Em andamento: plano aprovado em 30/11 |
 | 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
 | 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | A fazer |
 | 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | A fazer |
@@ -62,6 +62,24 @@ Plano dispensado pelo autor em 30/11 ("pode avançar"); esta quebra serve para r
 | F2.6 | Perfil: nome e meta semanal; exportar e excluir conta | M | F2.2 | Concluída | 30/11: no E2E do CI (`540cc4e`), o nome salvo aparece na home; a exportação baixa o JSON com o e-mail e o nome; a exclusão recusa `excluir` e, com `EXCLUIR`, apaga a conta, que depois não entra mais |
 | F2.7 | E2E no CI (Supabase local + Mailpit) | G | F2.2 | Concluída | 30/11: o job sobe o Supabase local e o cadastro passa até a home. O teste cresceu para o ciclo da conta (perfil, senha nova, exportação e exclusão) |
 | F2.8 | Configuração remota: Auth do projeto de dev (confirmação, senha, URLs, templates, CAPTCHA), variáveis na Vercel, chaves do Turnstile e do Upstash | P | autor | Concluída | Cadastro real no preview. 30/11, 22:53: cadastro com o e-mail do autor, conta confirmada pelo link (`user_signedup` no log do Auth), login e perfil funcionando no banco remoto. O e-mail saiu com o modelo padrão do Supabase (a página mostrou "link expirou" depois de confirmar); a troca dos modelos no painel ficou com o autor e ainda não foi conferida num cadastro novo. Antes: variáveis na Vercel; no projeto remoto, a recuperação sem token é recusada (`captcha_failed`) e a confirmação de e-mail está ligada (`mailer_autoconfirm` falso); a produção (`main`) responde 200 com as variáveis |
+
+## Fase 3 — tarefas
+
+Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem o RLS de escrita só do admin e a auditoria.
+
+| ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
+| --- | --- | --- | --- | --- | --- |
+| F3.1 | Funções do painel: questão e gabarito juntos (quiz e prova), contagem do banco da prova, temporada publicada liberada para quem concluiu a anterior | M | — | Concluída | 30/11: 5 testes de banco, vermelhos antes da migration; os de publicação também contra 2 violações de propósito |
+| F3.2 | YouTube: ID a partir do link, `videos.list` no servidor, recusa de vídeo inexistente, privado ou não incorporável, duração ISO 8601 | M | — | A fazer | Testes unitários com respostas da API gravadas |
+| F3.3 | Acesso ao `/admin` (papel no `app_metadata`, checado no servidor; o RLS já barra a escrita) e painel inicial | P | F3.1 | A fazer | Quem não é admin recebe 404 |
+| F3.4 | Níveis e categorias | P | F3.3 | A fazer | Criar, editar e apagar |
+| F3.5 | Temporadas: dados, categorias, publicar com checklist (episódios, quiz, banco da prova) | M | F3.4 | A fazer | Rascunho invisível ao aluno |
+| F3.6 | Episódios pelo link do YouTube, com prévia; trecho, ordem e status | G | F3.2, F3.5 | A fazer | Vídeo privado ou não incorporável é recusado |
+| F3.7 | Vocabulário e quiz do episódio | M | F3.6 | A fazer | Quiz salvo com gabarito |
+| F3.8 | Banco de questões da prova e do nivelamento, com a contagem de válidas | M | F3.5 | A fazer | Mostra quantas faltam para o sorteio |
+| F3.9 | Denúncias: listar, resolver, marcar o episódio como quebrado | P | F3.6 | A fazer | — |
+| F3.10 | E2E: o admin publica uma temporada completa só pelo painel (YouTube simulado no CI) | G | F3.4 a F3.8 | A fazer | Aceite da fase |
+| F3.11 | `YOUTUBE_API_KEY` na Vercel | P | autor | A fazer | Episódio real cadastrado no preview |
 
 ## Bloqueios
 
