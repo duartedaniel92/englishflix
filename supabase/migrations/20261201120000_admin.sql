@@ -3,8 +3,9 @@
 
 -- Questão do quiz e gabarito na mesma transação: questão sem gabarito deixa o quiz indisponível e trava
 -- a conclusão do episódio. A opção certa precisa existir. Sem p_id, cria no fim da lista do episódio.
+-- Os opcionais têm default null: assim os tipos gerados os marcam como opcionais.
 create function public.admin_save_quiz_question(
-  p_id uuid, p_episode_id uuid, p_prompt text, p_options jsonb, p_correct_option integer
+  p_episode_id uuid, p_prompt text, p_options jsonb, p_correct_option integer, p_id uuid default null
 ) returns uuid
 language plpgsql security invoker set search_path = ''
 as $$
@@ -42,14 +43,15 @@ begin
   return v_id;
 end
 $$;
-grant execute on function public.admin_save_quiz_question(uuid, uuid, text, jsonb, integer) to authenticated;
+grant execute on function public.admin_save_quiz_question(uuid, text, jsonb, integer, uuid) to authenticated;
 
 -- Questão da prova (da temporada ou do nivelamento) e gabarito juntos, com a regra do sorteio do
 -- start_exam: lacuna com respostas aceitas; as outras com uma opção que existe.
 create function public.admin_save_exam_question(
-  p_id uuid, p_season_id uuid, p_placement_level_id uuid, p_type public.exam_question_type, p_prompt text,
-  p_options jsonb, p_media_video_id text, p_media_start_s integer, p_media_end_s integer,
-  p_correct_option integer, p_accepted_answers text[]
+  p_type public.exam_question_type, p_prompt text, p_season_id uuid default null, p_placement_level_id uuid default null,
+  p_options jsonb default null, p_media_video_id text default null, p_media_start_s integer default null,
+  p_media_end_s integer default null, p_correct_option integer default null, p_accepted_answers text[] default null,
+  p_id uuid default null
 ) returns uuid
 language plpgsql security invoker set search_path = ''
 as $$
@@ -91,7 +93,7 @@ begin
 end
 $$;
 grant execute on function public.admin_save_exam_question(
-  uuid, uuid, uuid, public.exam_question_type, text, jsonb, text, integer, integer, integer, text[]
+  public.exam_question_type, text, uuid, uuid, jsonb, text, integer, integer, integer, text[], uuid
 ) to authenticated;
 
 -- Quantas questões a prova da temporada tem e quantas entram no sorteio. "Válida" segue a mesma regra

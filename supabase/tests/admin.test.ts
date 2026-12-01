@@ -5,12 +5,10 @@ import { as, createUser, database, type User } from "./harness";
 
 const saveQuiz = (db: PGlite, who: User, episode: string, correct: number, id: string | null = null, options = ["a", "b", "c"]) =>
   as(db, who, (tx) =>
-    tx.query<{ id: string }>("select public.admin_save_quiz_question($1, $2, 'Pick one', $3, $4) as id", [
-      id,
-      episode,
-      JSON.stringify(options),
-      correct,
-    ]),
+    tx.query<{ id: string }>(
+      "select public.admin_save_quiz_question(p_episode_id => $1, p_prompt => 'Pick one', p_options => $2, p_correct_option => $3, p_id => $4) as id",
+      [episode, JSON.stringify(options), correct, id],
+    ),
   ).then((r) => r.rows[0]?.id ?? "");
 
 interface ExamInput {
@@ -25,7 +23,8 @@ interface ExamInput {
 const saveExam = (db: PGlite, who: User, q: ExamInput) =>
   as(db, who, (tx) =>
     tx.query<{ id: string }>(
-      "select public.admin_save_exam_question(null, $1, $2, $3, 'Prompt', $4, null, null, null, $5, $6) as id",
+      `select public.admin_save_exam_question(p_season_id => $1, p_placement_level_id => $2, p_type => $3, p_prompt => 'Prompt',
+                                              p_options => $4, p_correct_option => $5, p_accepted_answers => $6) as id`,
       [q.season ?? null, q.placementLevel ?? null, q.type, q.options === undefined ? null : JSON.stringify(q.options), q.correct ?? null, q.accepted ?? null],
     ),
   ).then((r) => r.rows[0]?.id ?? "");
