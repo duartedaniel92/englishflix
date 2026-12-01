@@ -6,7 +6,7 @@ Atualização: 30/11/2026. Status: Fase 2 em andamento na [PR #7](https://github
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
 - **Fase 1 concluída** em 29/11. A PR 1a (esquema, RLS, harness de testes e CI do banco; [#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e a PR 1b (funções; [#6](https://github.com/duartedaniel92/englishflix/pull/6), `5fffc44`) estão mescladas e aplicadas no projeto de dev. A F1.11 provou as regras também no banco remoto. Ver [TASKS.md](TASKS.md).
-- **Fase 2 em andamento** (auth e conta) na branch `feat/fase-2-auth`, [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) em rascunho. Código completo e CI verde em 30/11 (`540cc4e`), com o E2E do ciclo da conta. Falta só a configuração remota (F2.8), que vem antes do merge.
+- **Fase 2 em andamento** (auth e conta) na branch `feat/fase-2-auth`, [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) em rascunho. Código completo e CI verde em 30/11 (`540cc4e`), com o E2E do ciclo da conta; configuração remota feita e cadastro real no preview (F2.8). Falta o merge. Pendente do autor: um cadastro novo para conferir que o link do e-mail começa com o domínio do app e traz `token_hash` (a troca dos modelos no painel ficou com o autor; ninguém conferiu ainda).
 
 ## Decisões
 
