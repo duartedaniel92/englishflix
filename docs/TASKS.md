@@ -72,7 +72,7 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 | F3.1 | Funções do painel: questão e gabarito juntos (quiz e prova), contagem do banco da prova, temporada publicada liberada para quem concluiu a anterior | M | — | Concluída | 30/11: 5 testes de banco, vermelhos antes da migration; os de publicação também contra 2 violações de propósito |
 | F3.2 | YouTube: ID a partir do link, `videos.list` no servidor, recusa de vídeo inexistente, privado ou não incorporável, duração ISO 8601 | M | — | Concluída | 30/11 (`e3e2cd4`): 6 testes unitários com respostas da API gravadas |
 | F3.3 | Acesso ao `/admin` (papel no `app_metadata`, checado no servidor; o RLS já barra a escrita) e painel inicial | P | F3.1 | Concluída no código | 01/12: `requireAdmin` no layout e em cada página e ação do painel. O E2E (visitante e aluno recebem 404; o admin vê o painel) só roda no CI, que cria as contas pela API de admin do Auth local: falta o push |
-| F3.4 | Níveis e categorias | P | F3.3 | A fazer | Criar, editar e apagar |
+| F3.4 | Níveis e categorias | P | F3.3 | Concluída no código | 01/12: criar, editar e apagar pelo painel, com o erro do banco em PT-BR (código repetido, nível com temporadas). Unitários verdes; o passo do E2E (cria, recusa código repetido, edita e apaga) só roda no CI |
 | F3.5 | Temporadas: dados, categorias, publicar com checklist (episódios, quiz, banco da prova) | M | F3.4 | A fazer | Rascunho invisível ao aluno |
 | F3.6 | Episódios pelo link do YouTube, com prévia; trecho, ordem e status | G | F3.2, F3.5 | A fazer | Vídeo privado ou não incorporável é recusado |
 | F3.7 | Vocabulário e quiz do episódio | M | F3.6 | A fazer | Quiz salvo com gabarito |

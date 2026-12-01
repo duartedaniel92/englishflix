@@ -1,6 +1,6 @@
 # MEMORY — EnglishFlix
 
-Atualização: 30/11/2026. Status: Fase 2 em andamento na [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) (rascunho).
+Atualização: 01/12/2026. Status: Fase 3 (painel admin) em andamento na branch `feat/fase-3-admin`, sem PR.
 
 ## Estado atual
 
@@ -45,6 +45,10 @@ Atualização: 30/11/2026. Status: Fase 2 em andamento na [PR #7](https://github
 | 30/11/2026 | Papel de admin aplicado na conta do autor por SQL (`app_metadata.role = 'admin'`); 1 admin de 1 usuário | Pedido do autor; o painel exige o papel | Se a conta for excluída e recriada, o papel some e precisa ser reaplicado. O JWT só traz o papel depois de sair e entrar | Autor |
 | 30/11/2026 | Funções do painel `security invoker` que conferem `is_admin` por dentro; a guarda de funções do aluno passa a listar as 3 | Questão e gabarito na mesma transação; o RLS do admin continua valendo | Escrita de questão só por elas | Migration `admin` |
 | 30/11/2026 | Temporada publicada é liberada (gatilho, `source = 'exam'`) para quem concluiu a temporada anterior da trilha | Pendência da Fase 1: quem terminava o conteúdo disponível não recebia a temporada publicada depois | Uma temporada publicada no meio da trilha também é liberada para quem já está à frente | Migration `admin` |
+| 01/12/2026 | O painel só apaga temporada e episódio em rascunho | Apagar leva junto, em cascata, o progresso, as tentativas de prova e os flashcards dos alunos | Para apagar um publicado, volta para rascunho antes (o aluno deixa de ver) e confirma | `app/admin/actions.ts` |
+| 01/12/2026 | Publicar exige o checklist (episódio publicado, quiz em todos, banco com o dobro), conferido na Server Action, não por gatilho no banco | O admin é um só e confiável; o checklist evita engano, não é fronteira de segurança | Um SQL direto do admin ainda publica sem checklist | `lib/admin-rules.ts` |
+| 01/12/2026 | Temporada publicada: o painel recusa subir as questões da prova ou apagar questão do banco quando o sorteio ficaria sem questões; o resto (despublicar episódio, apagar quiz) só gera aviso na página | Sem banco suficiente, o `start_exam` falha e o aluno trava na temporada | Pendência no checklist de uma temporada publicada aparece como aviso | `app/admin/actions.ts` |
+| 01/12/2026 | Contas do E2E do admin criadas pela API de admin do Auth local, com senha aleatória por conta | O Auth local manda no máximo 2 e-mails por hora; o gitleaks barrou a senha fixa no helper | O CI passa a chave de serviço do Supabase local (demonstração, pública) só ao E2E | `e2e/helpers.ts` |
 
 ## Preferências confirmadas
 
@@ -57,7 +61,8 @@ Atualização: 30/11/2026. Status: Fase 2 em andamento na [PR #7](https://github
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 3 na branch `feat/fase-3-admin` (sem PR ainda): F3.1 feita; seguir a ordem de [TASKS.md](TASKS.md). Da Fase 2, ficou com o autor conferir o link do e-mail num cadastro novo. Na Vercel entram só 5 variáveis (as 2 `NEXT_PUBLIC_SUPABASE_*`, a chave do site do Turnstile e as 2 do Upstash); a `SUPABASE_SECRET_KEY` ainda não é usada pelo app. O conector da Vercel recebe 403 ao listar variáveis.
+- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 3 na branch `feat/fase-3-admin` (sem push nem PR): o status de cada tarefa está em [TASKS.md](TASKS.md), um commit por tarefa. O E2E do painel (`e2e/admin.spec.ts`) só roda no CI; push e PR pedem o ok do autor.
+- 01/12: com 0,4 GB de RAM livre, o teste de banco ficou 52 minutos esperando o worker do Vitest e falhou sem rodar nenhum teste, enquanto um `gh run view --log` baixava o log inteiro de uma rodada do CI. Sozinho, logo depois, passou em 17 s. Lição: nada pesado em paralelo com o PGlite; lint e tipos juntos levam uns 10 minutos nesta máquina. Da Fase 2, ficou com o autor conferir o link do e-mail num cadastro novo. Na Vercel entram só 5 variáveis (as 2 `NEXT_PUBLIC_SUPABASE_*`, a chave do site do Turnstile e as 2 do Upstash); a `SUPABASE_SECRET_KEY` ainda não é usada pelo app. O conector da Vercel recebe 403 ao listar variáveis.
 - **Antes do merge da Fase 2:** sem as variáveis `NEXT_PUBLIC_SUPABASE_*` na Vercel, o `proxy.ts` falha em toda página (500), inclusive em produção. A F2.8 vem antes do merge.
 - Fase 3: a liberação da temporada publicada, a questão salva com o gabarito e a contagem de válidas estão na migration `admin` (F3.1). Falta o painel usá-las. Não oferecer exclusão no `xp_config`: o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
 - Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
