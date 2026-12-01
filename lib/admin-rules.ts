@@ -265,3 +265,61 @@ export function publishChecklist(input: {
   ];
   return { items, ready: items.every((item) => item.ok) };
 }
+
+export type ExamQuestionType = "mcq" | "cloze" | "listening";
+
+export const EXAM_TYPE_LABELS: Record<ExamQuestionType, string> = {
+  mcq: "Múltipla escolha",
+  cloze: "Lacuna",
+  listening: "Listening",
+};
+
+/** Questão da prova ou do nivelamento como sai do banco, com o gabarito (só o admin lê os dois). */
+export interface StoredExamQuestion {
+  type: ExamQuestionType;
+  prompt: string;
+  options: unknown;
+  media_video_id: string | null;
+  media_start_s: number | null;
+  media_end_s: number | null;
+  exam_answer_keys: { correct_option: number | null; accepted_answers: readonly string[] | null } | null;
+}
+
+/** Campos do formulário da questão da prova, todos como texto. */
+export interface ExamQuestionValues {
+  type: string;
+  prompt: string;
+  options: string;
+  correct: string;
+  accepted: string;
+  media: string;
+  media_start_s: string;
+  media_end_s: string;
+}
+
+/** Questão guardada nos campos da edição, como o admin digita (o trecho volta a ser um link do YouTube). */
+export function examQuestionValues(question: StoredExamQuestion): ExamQuestionValues {
+  const key = question.exam_answer_keys;
+  return {
+    type: question.type,
+    prompt: question.prompt,
+    options: jsonStrings(question.options).join("\n"),
+    correct: typeof key?.correct_option === "number" ? String(key.correct_option + 1) : "",
+    accepted: key?.accepted_answers?.join("\n") ?? "",
+    media: question.media_video_id ? `https://youtu.be/${question.media_video_id}` : "",
+    media_start_s: question.media_start_s?.toString() ?? "",
+    media_end_s: question.media_end_s?.toString() ?? "",
+  };
+}
+
+const OUT_OF_DRAW = "fica fora do sorteio";
+
+/** A resposta certa para o admin conferir: o número e o texto da opção, ou as respostas aceitas da lacuna. */
+export function examAnswerText(question: StoredExamQuestion): string {
+  const key = question.exam_answer_keys;
+  if (!key) return `sem gabarito (${OUT_OF_DRAW})`;
+  if (question.type === "cloze") return key.accepted_answers?.join(" / ") ?? `sem gabarito (${OUT_OF_DRAW})`;
+  const correct = key.correct_option;
+  const option = correct === null ? undefined : jsonStrings(question.options)[correct];
+  return correct === null || option === undefined ? `a opção certa não existe (${OUT_OF_DRAW})` : `${correct + 1}. ${option}`;
+}

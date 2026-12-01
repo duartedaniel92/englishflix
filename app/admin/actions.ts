@@ -8,6 +8,7 @@ import {
   adminErrorMessage,
   categorySchema,
   episodeSchema,
+  examQuestionSchema,
   isId,
   levelSchema,
   newSeasonSchema,
@@ -317,4 +318,55 @@ export async function deleteQuizQuestion(id: string): Promise<AdminState> {
   const { error } = await supabase.from("quiz_questions").delete().eq("id", id);
   if (error) return failed(error);
   return saved("Pergunta apagada.");
+}
+
+// Banco da prova e nivelamento
+
+type Client = Awaited<ReturnType<typeof requireAdmin>>["supabase"];
+type ExamScope = { p_season_id: string } | { p_placement_level_id: string };
+
+/** Questão e gabarito juntos, pela função do banco, com a mesma regra de "válida" do sorteio. */
+async function saveExamQuestion(supabase: Client, scope: ExamScope, id: string | null, formData: FormData): Promise<AdminState> {
+  if (id !== null && !isId(id)) return { message: GONE };
+  const parsed = examQuestionSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+
+  const { error } = await supabase.rpc("admin_save_exam_question", { ...parsed.data, ...scope, p_id: id ?? undefined });
+  if (error) return failed(error, formData);
+  return saved(id ? "Questão salva." : "Questão adicionada.");
+}
+
+export async function saveSeasonExamQuestion(seasonId: string, id: string | null, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(seasonId)) return { message: GONE };
+  return saveExamQuestion(supabase, { p_season_id: seasonId }, id, formData);
+}
+
+/** O nível vem do formulário: na edição, a questão pode mudar de nível. */
+export async function savePlacementQuestion(id: string | null, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  const level = formData.get("placement_level_id");
+  if (!isId(level)) return { fieldErrors: { placement_level_id: ["Escolha o nível."] }, values: typed(formData) };
+  return saveExamQuestion(supabase, { p_placement_level_id: level }, id, formData);
+}
+
+/** Temporada publicada: não apaga se o sorteio ficaria sem questões válidas (o aluno travaria na temporada). */
+export async function deleteExamQuestion(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const question = await supabase.from("exam_questions").select("season_id, seasons(status)").eq("id", id).maybeSingle();
+  if (question.error) return failed(question.error);
+  if (!question.data) return { message: GONE };
+  const { season_id: seasonId, seasons: season } = question.data;
+  if (seasonId && season?.status === "published") {
+    const bank = await loadExamBank(supabase, seasonId).catch(() => null);
+    if (!bank) return { message: UNAVAILABLE };
+    if (bank.valid - 1 < bank.needed) {
+      return { message: `A temporada está publicada e o sorteio precisa de ${bank.needed} questões válidas: sem esta, ficariam ${bank.valid - 1}.` };
+    }
+  }
+
+  const { error } = await supabase.from("exam_questions").delete().eq("id", id);
+  if (error) return failed(error);
+  return saved("Questão apagada.");
 }

@@ -3,7 +3,9 @@ import {
   adminErrorMessage,
   categorySchema,
   episodeSchema,
+  examAnswerText,
   examQuestionSchema,
+  examQuestionValues,
   isId,
   jsonStrings,
   newSeasonSchema,
@@ -179,5 +181,44 @@ describe("valores dos formulários de edição", () => {
     expect(quizQuestionValues(stored)).toEqual({ prompt: "Pick one", options: "a\nb\nc", correct: "2" });
     expect(quizQuestionSchema.parse(quizQuestionValues(stored))).toEqual({ p_prompt: "Pick one", p_options: ["a", "b", "c"], p_correct_option: 1 });
     expect(quizQuestionValues({ ...stored, quiz_answer_keys: null }).correct).toBe("");
+  });
+});
+
+describe("questão da prova guardada", () => {
+  const none = { options: null, media_video_id: null, media_start_s: null, media_end_s: null };
+  const mcq = { ...none, type: "mcq", prompt: "P", options: ["x", "y"], exam_answer_keys: { correct_option: 1, accepted_answers: null } } as const;
+  const cloze = { ...none, type: "cloze", prompt: "I ___", exam_answer_keys: { correct_option: null, accepted_answers: ["drink", "have"] } } as const;
+  const listening = {
+    type: "listening",
+    prompt: "What did he say?",
+    options: ["yes", "no"],
+    media_video_id: "dQw4w9WgXcQ",
+    media_start_s: 10,
+    media_end_s: 20,
+    exam_answer_keys: { correct_option: 0, accepted_answers: null },
+  } as const;
+
+  it("abrir para editar e salvar de novo não muda nada, em cada tipo", () => {
+    expect(examQuestionSchema.parse(examQuestionValues(mcq))).toEqual({ p_type: "mcq", p_prompt: "P", p_options: ["x", "y"], p_correct_option: 1 });
+    expect(examQuestionSchema.parse(examQuestionValues(cloze))).toEqual({ p_type: "cloze", p_prompt: "I ___", p_accepted_answers: ["drink", "have"] });
+    expect(examQuestionSchema.parse(examQuestionValues(listening))).toEqual({
+      p_type: "listening",
+      p_prompt: "What did he say?",
+      p_options: ["yes", "no"],
+      p_correct_option: 0,
+      p_media_video_id: "dQw4w9WgXcQ",
+      p_media_start_s: 10,
+      p_media_end_s: 20,
+    });
+    expect(examQuestionValues({ ...mcq, exam_answer_keys: null }).correct).toBe("");
+  });
+
+  it("mostra a resposta certa: o número e o texto da opção, ou as respostas aceitas", () => {
+    expect(examAnswerText(mcq)).toBe("2. y");
+    expect(examAnswerText(cloze)).toBe("drink / have");
+    expect(examAnswerText({ ...mcq, exam_answer_keys: null })).toBe("sem gabarito (fica fora do sorteio)");
+    expect(examAnswerText({ ...mcq, exam_answer_keys: { correct_option: 5, accepted_answers: null } })).toBe(
+      "a opção certa não existe (fica fora do sorteio)",
+    );
   });
 });

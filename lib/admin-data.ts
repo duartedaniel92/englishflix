@@ -23,6 +23,10 @@ export function found<R extends Response>(result: R): NonNullable<R["data"]> {
   return data;
 }
 
+/** Colunas da questão da prova ou do nivelamento com o gabarito, para as listas do painel. */
+export const EXAM_QUESTION_COLUMNS =
+  "id, type, prompt, options, media_video_id, media_start_s, media_end_s, placement_level_id, exam_answer_keys(correct_option, accepted_answers)";
+
 const examBank = z.object({ total: z.number(), valid: z.number(), needed: z.number() });
 
 /** Contagem do banco da prova da temporada (admin_exam_bank): total, válidas e quantas o sorteio exige. */

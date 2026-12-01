@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { createContext, useActionState, useContext, useId, useState, type ReactNode } from "react";
 import type { AdminState } from "@/app/admin/actions";
+import type { ExamQuestionValues } from "@/lib/admin-rules";
 import { formatDuration } from "@/lib/format";
 import type { YoutubeVideo } from "@/lib/youtube";
 
@@ -210,17 +211,6 @@ const EXAM_TYPES: [string, string][] = [
   ["cloze", "Lacuna (resposta escrita)"],
   ["listening", "Listening (trecho do YouTube)"],
 ];
-
-export interface ExamQuestionValues {
-  type: string;
-  prompt: string;
-  options: string;
-  correct: string;
-  accepted: string;
-  media: string;
-  media_start_s: string;
-  media_end_s: string;
-}
 
 /** Campos da questão da prova ou do nivelamento: o tipo escolhido decide quais aparecem. */
 export function ExamQuestionFields({ initial }: { initial?: ExamQuestionValues }) {
