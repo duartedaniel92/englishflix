@@ -61,7 +61,7 @@ Plano dispensado pelo autor em 30/11 ("pode avançar"); esta quebra serve para r
 | F2.5 | Rate limit (Upstash) no cadastro, login e recuperação, pelo IP do aluno | M | F2.2 | Concluída no código | 30/11: testes da falha fechada verdes no CI. O limite real só existe com as chaves do Upstash (F2.8) |
 | F2.6 | Perfil: nome e meta semanal; exportar e excluir conta | M | F2.2 | Concluída | 30/11: no E2E do CI (`540cc4e`), o nome salvo aparece na home; a exportação baixa o JSON com o e-mail e o nome; a exclusão recusa `excluir` e, com `EXCLUIR`, apaga a conta, que depois não entra mais |
 | F2.7 | E2E no CI (Supabase local + Mailpit) | G | F2.2 | Concluída | 30/11: o job sobe o Supabase local e o cadastro passa até a home. O teste cresceu para o ciclo da conta (perfil, senha nova, exportação e exclusão) |
-| F2.8 | Configuração remota: Auth do projeto de dev (confirmação, senha, URLs, templates, CAPTCHA), variáveis na Vercel, chaves do Turnstile e do Upstash | P | autor | A fazer | Cadastro real no preview |
+| F2.8 | Configuração remota: Auth do projeto de dev (confirmação, senha, URLs, templates, CAPTCHA), variáveis na Vercel, chaves do Turnstile e do Upstash | P | autor | Em andamento | Cadastro real no preview. 30/11: variáveis na Vercel; no projeto remoto, a recuperação sem token é recusada (`captcha_failed`) e a confirmação de e-mail está ligada (`mailer_autoconfirm` falso); a produção (`main`) responde 200 com as variáveis |
 
 ## Bloqueios
 
