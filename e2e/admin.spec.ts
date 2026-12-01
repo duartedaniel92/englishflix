@@ -77,4 +77,26 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await publish.getByRole("button", { name: "Publicar", exact: true }).click();
     await expect(publish.getByRole("alert")).toContainText("Ainda falta");
   });
+
+  // Os vídeos e2e* existem só no YouTube simulado (e2e/youtube-fake.mjs).
+  await test.step("episódio: recusa vídeo privado ou sem incorporação e cria pelo link, com prévia", async () => {
+    const add = page.getByRole("form", { name: "Novo episódio" });
+    const link = add.getByLabel("Link do vídeo no YouTube");
+    const check = add.getByRole("button", { name: "Conferir vídeo" });
+
+    await link.fill("https://youtu.be/e2ePrivat01");
+    await check.click();
+    await expect(add.getByText("O vídeo é privado.", { exact: false })).toBeVisible();
+    await link.fill("https://www.youtube.com/watch?v=e2eNoEmbed1");
+    await check.click();
+    await expect(add.getByText("não permite que ele seja tocado", { exact: false })).toBeVisible();
+
+    await link.fill("https://youtu.be/e2eVideo001");
+    await check.click();
+    await expect(add.getByText("Daily Routines in English")).toBeVisible();
+    await expect(add.getByText("Duração: 5:30")).toBeVisible();
+    await add.getByRole("button", { name: "Adicionar episódio" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Daily Routines in English" })).toBeVisible();
+    await expect(page.getByText("Rascunho: os alunos ainda não o veem.")).toBeVisible();
+  });
 });

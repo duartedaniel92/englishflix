@@ -40,6 +40,9 @@ jobs:
     env:
       # Chave de site de teste da Cloudflare: o widget sempre passa (a secreta de teste está no config.jsonc).
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      # YouTube simulado (e2e/youtube-fake.mjs, que o Playwright sobe): o painel confere os vídeos nele.
+      YOUTUBE_API_URL: http://127.0.0.1:3999/youtube/v3
+      YOUTUBE_API_KEY: e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

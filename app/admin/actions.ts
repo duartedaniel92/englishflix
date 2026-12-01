@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { loadChecklist, loadExamBank } from "@/lib/admin-data";
-import { adminErrorMessage, categorySchema, isId, levelSchema, newSeasonSchema, seasonSchema } from "@/lib/admin-rules";
+import { adminErrorMessage, categorySchema, episodeSchema, isId, levelSchema, newSeasonSchema, seasonSchema } from "@/lib/admin-rules";
 import { requireAdmin } from "@/lib/auth";
-import type { YoutubeVideo } from "@/lib/youtube";
+import { lookupVideo, youtubeErrorMessage, type YoutubeVideo } from "@/lib/youtube";
 
 // Cada ação é uma porta pública (um POST que qualquer um pode mandar): confere o admin, valida a entrada
 // e devolve só o que a tela mostra. O RLS barra a escrita de quem não é admin de novo, no banco.
@@ -192,4 +192,75 @@ export async function deleteSeason(id: string): Promise<AdminState> {
   if (!data.length) return { message: "Só dá para apagar uma temporada em rascunho." };
   revalidatePath("/admin", "layout");
   redirect("/admin/temporadas");
+}
+
+// Episódios
+
+/**
+ * Episódio pelo link do YouTube. "Conferir" só consulta e devolve a prévia; "Adicionar" consulta de novo
+ * (a prévia veio do navegador e pode ter sido trocada) e cria em rascunho, no fim da temporada. Se o link
+ * mudou depois da prévia, devolve a prévia do novo em vez de criar.
+ */
+export async function addEpisode(seasonId: string, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(seasonId)) return { message: GONE };
+  const values = { link: String(formData.get("link") ?? "") };
+  const result = await lookupVideo(values.link);
+  if (!result.ok) return { fieldErrors: { link: [youtubeErrorMessage(result.code)] }, values };
+  const video = result.video;
+  if (formData.get("intent") !== "add" || formData.get("previewed") !== video.id) return { preview: video, values };
+
+  const last = await supabase
+    .from("episodes")
+    .select("position")
+    .eq("season_id", seasonId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (last.error) return failed(last.error, formData);
+  const { data, error } = await supabase
+    .from("episodes")
+    .insert({
+      season_id: seasonId,
+      position: (last.data?.position ?? 0) + 1,
+      title: video.title,
+      youtube_video_id: video.id,
+      channel_name: video.channelName,
+      channel_url: video.channelUrl,
+      duration_s: video.durationS,
+      thumbnail_url: video.thumbnailUrl,
+      embeddable_checked_at: new Date().toISOString(),
+    })
+    .select("id")
+    .single();
+  if (error) return failed(error, formData);
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/episodios/${data.id}`);
+}
+
+/** O trecho é conferido contra a duração guardada do vídeo (veio do YouTube no cadastro). */
+export async function updateEpisode(id: string, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const current = await supabase.from("episodes").select("duration_s").eq("id", id).maybeSingle();
+  if (current.error) return failed(current.error, formData);
+  if (!current.data) return { message: GONE };
+  const parsed = episodeSchema(current.data.duration_s).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+
+  const { error } = await supabase.from("episodes").update(parsed.data).eq("id", id);
+  if (error) return failed(error, formData);
+  return saved("Episódio salvo.");
+}
+
+/** Só em rascunho: apagar leva junto o vocabulário, o quiz e o progresso dos alunos no episódio. */
+export async function deleteEpisode(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const { data, error } = await supabase.from("episodes").delete().eq("id", id).eq("status", "draft").select("season_id");
+  if (error) return failed(error);
+  const deleted = data[0];
+  if (!deleted) return { message: "Só dá para apagar um episódio em rascunho." };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/temporadas/${deleted.season_id}`);
 }

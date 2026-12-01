@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteSeason, publishSeason, unpublishSeason, updateSeason } from "@/app/admin/actions";
-import { AdminForm, Checkbox, Field, Select } from "@/components/admin-forms";
+import { addEpisode, deleteSeason, publishSeason, unpublishSeason, updateSeason } from "@/app/admin/actions";
+import { AddEpisodeForm, AdminForm, Checkbox, Field, Select } from "@/components/admin-forms";
 import { found, loadChecklist, must } from "@/lib/admin-data";
 import { isId } from "@/lib/admin-rules";
 import { requireAdmin } from "@/lib/auth";
@@ -136,8 +136,14 @@ export default async function SeasonPage({ params }: PageProps<"/admin/temporada
             ))}
           </ol>
         ) : (
-          <p className="text-sm opacity-70">Nenhum episódio ainda.</p>
+          <p className="text-sm opacity-70">Nenhum episódio ainda. Cole abaixo o link de um vídeo do YouTube.</p>
         )}
+        <h3 className="font-semibold">Novo episódio</h3>
+        <p className="text-sm opacity-70">
+          O vídeo precisa ser público ou não listado e permitir ser tocado em outros sites. Título, canal, duração e miniatura vêm do
+          YouTube; o episódio entra em rascunho, no fim da temporada.
+        </p>
+        <AddEpisodeForm action={addEpisode.bind(null, id)} />
       </section>
 
       {!published && (
