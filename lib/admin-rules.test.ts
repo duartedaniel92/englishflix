@@ -5,9 +5,11 @@ import {
   episodeSchema,
   examQuestionSchema,
   isId,
+  jsonStrings,
   newSeasonSchema,
   publishChecklist,
   quizQuestionSchema,
+  quizQuestionValues,
   seasonSchema,
   slugify,
 } from "./admin-rules";
@@ -162,5 +164,20 @@ describe("checklist de publicação", () => {
     const checklist = publishChecklist({ ...ready, bank: { valid: 39, needed: 40 } });
     expect(checklist.ready).toBe(false);
     expect(checklist.items.find((item) => !item.ok)?.detail).toBe("39 válidas de 40");
+  });
+});
+
+describe("valores dos formulários de edição", () => {
+  it("lê as opções guardadas em jsonb, ignorando o que não for texto", () => {
+    expect(jsonStrings(["a", "b"])).toEqual(["a", "b"]);
+    expect(jsonStrings(["a", 1, null])).toEqual(["a"]);
+    expect(jsonStrings(null)).toEqual([]);
+  });
+
+  it("abrir a pergunta do quiz para editar e salvar de novo não muda nada", () => {
+    const stored = { prompt: "Pick one", options: ["a", "b", "c"], quiz_answer_keys: { correct_option: 1 } };
+    expect(quizQuestionValues(stored)).toEqual({ prompt: "Pick one", options: "a\nb\nc", correct: "2" });
+    expect(quizQuestionSchema.parse(quizQuestionValues(stored))).toEqual({ p_prompt: "Pick one", p_options: ["a", "b", "c"], p_correct_option: 1 });
+    expect(quizQuestionValues({ ...stored, quiz_answer_keys: null }).correct).toBe("");
   });
 });

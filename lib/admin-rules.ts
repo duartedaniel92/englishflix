@@ -120,6 +120,16 @@ export const quizQuestionSchema = z
   .refine(correctExists, CORRECT_ERROR)
   .transform((q) => ({ p_prompt: q.prompt, p_options: q.options, p_correct_option: q.correct - 1 }));
 
+/** Opções guardadas em jsonb (lista de textos); o que não for texto fica de fora. */
+export const jsonStrings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+
+/** Pergunta guardada nos campos da edição, como o admin digita: uma opção por linha, a certa contada de 1. */
+export function quizQuestionValues(question: { prompt: string; options: unknown; quiz_answer_keys: { correct_option: number } | null }) {
+  const key = question.quiz_answer_keys;
+  return { prompt: question.prompt, options: jsonStrings(question.options).join("\n"), correct: key ? String(key.correct_option + 1) : "" };
+}
+
 const examPrompt = required("o enunciado", 1000);
 
 /** Questão da prova ou do nivelamento: o tipo decide quais campos valem; os outros são ignorados. */

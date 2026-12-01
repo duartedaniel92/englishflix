@@ -4,7 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { loadChecklist, loadExamBank } from "@/lib/admin-data";
-import { adminErrorMessage, categorySchema, episodeSchema, isId, levelSchema, newSeasonSchema, seasonSchema } from "@/lib/admin-rules";
+import {
+  adminErrorMessage,
+  categorySchema,
+  episodeSchema,
+  isId,
+  levelSchema,
+  newSeasonSchema,
+  quizQuestionSchema,
+  seasonSchema,
+  vocabularySchema,
+} from "@/lib/admin-rules";
 import { requireAdmin } from "@/lib/auth";
 import { lookupVideo, youtubeErrorMessage, type YoutubeVideo } from "@/lib/youtube";
 
@@ -263,4 +273,48 @@ export async function deleteEpisode(id: string): Promise<AdminState> {
   if (!deleted) return { message: "Só dá para apagar um episódio em rascunho." };
   revalidatePath("/admin", "layout");
   redirect(`/admin/temporadas/${deleted.season_id}`);
+}
+
+// Vocabulário e quiz do episódio
+
+export async function saveVocabulary(episodeId: string, id: string | null, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(episodeId) || (id !== null && !isId(id))) return { message: GONE };
+  const parsed = vocabularySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+
+  const { error } = id
+    ? await supabase.from("vocabulary").update(parsed.data).eq("id", id)
+    : await supabase.from("vocabulary").insert({ ...parsed.data, episode_id: episodeId });
+  if (error) return failed(error, formData);
+  return saved(id ? "Termo salvo." : "Termo adicionado.");
+}
+
+/** Os flashcards dos alunos com esse termo saem junto (cascata). */
+export async function deleteVocabulary(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const { error } = await supabase.from("vocabulary").delete().eq("id", id);
+  if (error) return failed(error);
+  return saved("Termo apagado.");
+}
+
+/** Pergunta e gabarito juntos, pela função do banco, que confere de novo se a opção certa existe. */
+export async function saveQuizQuestion(episodeId: string, id: string | null, _: AdminState, formData: FormData): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(episodeId) || (id !== null && !isId(id))) return { message: GONE };
+  const parsed = quizQuestionSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return invalid(parsed.error, formData);
+
+  const { error } = await supabase.rpc("admin_save_quiz_question", { ...parsed.data, p_episode_id: episodeId, p_id: id ?? undefined });
+  if (error) return failed(error, formData);
+  return saved(id ? "Pergunta salva." : "Pergunta adicionada.");
+}
+
+export async function deleteQuizQuestion(id: string): Promise<AdminState> {
+  const { supabase } = await requireAdmin();
+  if (!isId(id)) return { message: GONE };
+  const { error } = await supabase.from("quiz_questions").delete().eq("id", id);
+  if (error) return failed(error);
+  return saved("Pergunta apagada.");
 }

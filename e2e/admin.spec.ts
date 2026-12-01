@@ -99,4 +99,29 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await expect(page.getByRole("heading", { level: 1, name: "Daily Routines in English" })).toBeVisible();
     await expect(page.getByText("Rascunho: os alunos ainda não o veem.")).toBeVisible();
   });
+
+  await test.step("vocabulário e quiz do episódio, com o gabarito conferido, e o episódio publicado", async () => {
+    const term = page.getByRole("form", { name: "Novo termo" });
+    await term.getByLabel("Termo").fill("wake up");
+    await term.getByLabel("Definição em português").fill("acordar");
+    await term.getByRole("button", { name: "Adicionar termo" }).click();
+    await expect(term.getByRole("status")).toHaveText("Termo adicionado.");
+
+    const quiz = page.getByRole("form", { name: "Nova pergunta do quiz" });
+    await quiz.getByLabel("Pergunta").fill("What time does she wake up?");
+    await quiz.getByLabel("Opções").fill("At 6\nAt 7\nAt 8");
+    await quiz.getByLabel("Número da opção certa").fill("4");
+    await quiz.getByRole("button", { name: "Adicionar pergunta" }).click();
+    await expect(quiz.getByText("Opção certa: escolha o número de uma das opções.")).toBeVisible();
+    await quiz.getByLabel("Número da opção certa").fill("2");
+    await quiz.getByRole("button", { name: "Adicionar pergunta" }).click();
+    await expect(quiz.getByRole("status")).toHaveText("Pergunta adicionada.");
+    await page.getByText("What time does she wake up?", { exact: true }).click();
+    await expect(page.getByText("At 7 (certa)")).toBeVisible();
+
+    const data = page.getByRole("form", { name: "Dados do episódio" });
+    await data.getByLabel("Status").selectOption({ label: "Publicado" });
+    await data.getByRole("button", { name: "Salvar episódio" }).click();
+    await expect(data.getByRole("status")).toHaveText("Episódio salvo.");
+  });
 });
