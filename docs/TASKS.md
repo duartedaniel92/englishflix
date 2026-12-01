@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0 e 1 concluídas; Fase 2 a planejar. Atualização: 29/11/2026.
+Status: Fases 0 e 1 concluídas; Fase 2 em andamento ([PR #7](https://github.com/duartedaniel92/englishflix/pull/7), rascunho). Atualização: 30/11/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -10,7 +10,7 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | --- | --- | --- | --- |
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
 | 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Concluída em 29/11: PRs [#5](https://github.com/duartedaniel92/englishflix/pull/5) e [#6](https://github.com/duartedaniel92/englishflix/pull/6) mescladas e aplicadas em São Paulo; advisors sem ERROR; regras provadas também no banco remoto |
-| 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | A fazer |
+| 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Em andamento: o aceite passou no CI da [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) em 30/11; falta a configuração remota (F2.8) antes do merge |
 | 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | A fazer |
 | 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
 | 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | A fazer |
@@ -54,13 +54,13 @@ Plano dispensado pelo autor em 30/11 ("pode avançar"); esta quebra serve para r
 
 | ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
 | --- | --- | --- | --- | --- | --- |
-| F2.1 | Base: `@supabase/ssr`, cliente do servidor, `proxy.ts` que renova a sessão, CSP com nonce e headers de segurança ([ADR 0005](adr/0005-csp-com-nonce.md)), funções em `gru1` | M | — | Escrita, falta o CI | Headers em todas as rotas; build e E2E verdes |
-| F2.2 | Cadastro (nome, aceite de termos e idade), verificação de e-mail por `token_hash`, login, sair, home logada; páginas de termos e privacidade | G | F2.1 | Escrita, falta o CI | Erros sem revelar se o e-mail existe; `next` só aceita caminho interno |
-| F2.3 | Recuperar e redefinir senha | M | F2.2 | Escrita, sem E2E | Resposta igual para e-mail cadastrado ou não |
-| F2.4 | Turnstile pelo CAPTCHA do Supabase Auth no cadastro, login e recuperação | M | F2.2 | Escrita, falta o CI | Chaves de teste da Cloudflare no CI; as reais só no projeto remoto |
-| F2.5 | Rate limit (Upstash) no cadastro, login e recuperação, pelo IP do aluno | M | F2.2 | Escrita; teste da falha fechada | Sem Upstash, falha fechada em produção |
-| F2.6 | Perfil: nome e meta semanal; exportar e excluir conta | M | F2.2 | A fazer | Excluir pede confirmação |
-| F2.7 | E2E do cadastro até a home no CI (Supabase local + Mailpit) | G | F2.2 | Escrito, nunca rodou | Aceite da fase |
+| F2.1 | Base: `@supabase/ssr`, cliente do servidor, `proxy.ts` que renova a sessão, CSP com nonce e headers de segurança ([ADR 0005](adr/0005-csp-com-nonce.md)), funções em `gru1` | M | — | Concluída | 30/11: CI verde na PR #7 (`ccbb300`): build, e o E2E confere a CSP com nonce na home |
+| F2.2 | Cadastro (nome, aceite de termos e idade), verificação de e-mail por `token_hash`, login, sair, home logada; páginas de termos e privacidade | G | F2.1 | Concluída | 30/11: E2E do cadastro à home logada verde no CI, pelo link do e-mail. Sem parâmetro `next`: cada tipo de link tem destino fixo. E-mail já cadastrado cai na mesma tela (pelo código; o E2E não cobre) |
+| F2.3 | Recuperar e redefinir senha | M | F2.2 | Escrita; E2E na PR, falta o CI | Resposta igual para e-mail cadastrado ou não |
+| F2.4 | Turnstile pelo CAPTCHA do Supabase Auth no cadastro, login e recuperação | M | F2.2 | Concluída | 30/11: no E2E do CI, o token do Turnstile de teste chega antes do envio (sem o script, barrado por CSP errada, não haveria token) |
+| F2.5 | Rate limit (Upstash) no cadastro, login e recuperação, pelo IP do aluno | M | F2.2 | Concluída no código | 30/11: testes da falha fechada verdes no CI. O limite real só existe com as chaves do Upstash (F2.8) |
+| F2.6 | Perfil: nome e meta semanal; exportar e excluir conta | M | F2.2 | Escrita; E2E na PR, falta o CI | Excluir pede confirmação |
+| F2.7 | E2E no CI (Supabase local + Mailpit) | G | F2.2 | Concluída | 30/11: o job sobe o Supabase local e o cadastro passa até a home. O teste cresceu para o ciclo da conta (perfil, senha nova, exportação e exclusão) |
 | F2.8 | Configuração remota: Auth do projeto de dev (confirmação, senha, URLs, templates, CAPTCHA), variáveis na Vercel, chaves do Turnstile e do Upstash | P | autor | A fazer | Cadastro real no preview |
 
 ## Bloqueios

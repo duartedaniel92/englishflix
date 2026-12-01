@@ -1,12 +1,12 @@
 # MEMORY — EnglishFlix
 
-Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, com plano a aprovar.
+Atualização: 30/11/2026. Status: Fase 2 em andamento na [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) (rascunho).
 
 ## Estado atual
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
 - **Fase 1 concluída** em 29/11. A PR 1a (esquema, RLS, harness de testes e CI do banco; [#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e a PR 1b (funções; [#6](https://github.com/duartedaniel92/englishflix/pull/6), `5fffc44`) estão mescladas e aplicadas no projeto de dev. A F1.11 provou as regras também no banco remoto. Ver [TASKS.md](TASKS.md).
-- **Próxima: Fase 2** (auth e conta), com plano curto aprovado pelo autor antes de codar. Os docs que fecham a Fase 1 são o primeiro commit da branch `feat/fase-2-auth`, como os do merge da 1a foram o primeiro da 1b.
+- **Fase 2 em andamento** (auth e conta) na branch `feat/fase-2-auth`, [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) em rascunho. O aceite (E2E do cadastro até a home) passou no CI em 30/11. Falta provar no CI o perfil e a senha nova (F2.3 e F2.6) e a configuração remota (F2.8), que vem antes do merge.
 
 ## Decisões
 
@@ -37,6 +37,9 @@ Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, co
 | 30/11/2026 | Sem Upstash, o rate limit só recusa em produção (`VERCEL_ENV=production`) | Dev, CI e preview funcionam sem a conta do Upstash | Preview sem limite até configurar | `lib/rate-limit.ts` |
 | 30/11/2026 | Formulários com elementos nativos e as cores do tema, sem componentes do shadcn | São poucos campos; evita instalar o Base UI nesta máquina antes da direção visual | Rever quando a direção visual for decidida | `components/auth-forms.tsx` |
 | 30/11/2026 | E2E de auth só no CI, com o Supabase local e o Mailpit | A máquina não roda Docker | O fluxo completo só é provado no push | `.github/workflows/ci.yml` |
+| 30/11/2026 | O ciclo da conta (cadastro, perfil, senha nova, exportação, exclusão) é um E2E só, em passos | O Auth local envia no máximo 2 e-mails por hora; um segundo cadastro passaria do limite | Fluxo novo com e-mail pede subir `email_sent` no `config.jsonc` ou caber neste teste | `e2e/conta.spec.ts` |
+| 30/11/2026 | Tipos do banco gerados em `lib/database.types.ts` e passados ao cliente do servidor | O `tsc` pega coluna e RPC com nome errado | Gerar de novo a cada migration que mude o schema `public` | `lib/supabase/server.ts` |
+| 30/11/2026 | Excluir a conta pede digitar EXCLUIR; depois, sai e volta à home com aviso | Aceite da F2.6; a exclusão não tem volta | — | `app/actions/auth.ts` |
 
 ## Preferências confirmadas
 
@@ -49,7 +52,7 @@ Atualização: 29/11/2026. Status: Fase 1 concluída; a próxima é a Fase 2, co
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 2 na branch local `feat/fase-2-auth` (sem push): F2.1 a F2.5 e o E2E escritos; falta provar no CI (push com ok do autor), o perfil (F2.6) e a configuração remota (F2.8).
+- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 2 na [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) (rascunho): F2.1, F2.2, F2.4, F2.5 e F2.7 provadas no CI em 30/11; F2.3 e F2.6 escritas, com o E2E esperando o próximo push (com ok do autor); falta a configuração remota (F2.8).
 - **Antes do merge da Fase 2:** sem as variáveis `NEXT_PUBLIC_SUPABASE_*` na Vercel, o `proxy.ts` falha em toda página (500), inclusive em produção. A F2.8 vem antes do merge.
 - Fase 3: ao publicar uma temporada, liberá-la para quem concluiu a anterior. Hoje só passar na prova libera a próxima, e quem terminar o conteúdo disponível não recebe a temporada publicada depois. No painel, criar a questão de quiz junto com o gabarito: questão sem gabarito deixa o quiz indisponível e trava a conclusão do episódio. Validar o gabarito contra o tipo e as opções (no quiz, uma opção que não existe nunca é acertada) e mostrar quantas questões da prova são válidas, porque o sorteio ignora as inválidas. Não oferecer exclusão no `xp_config`: o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
 - Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
