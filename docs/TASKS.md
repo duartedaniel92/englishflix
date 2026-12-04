@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0, 1 e 2 concluídas; Fase 3 com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) (rascunho), em revisão antes do merge. Atualização: 02/12/2026.
+Status: Fases 0, 1 e 2 concluídas; Fase 3 com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) e revisada (F3.12); falta o merge. Plano da Fase 4 em rascunho, à espera do ok do autor. Atualização: 04/12/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -79,7 +79,48 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 | F3.8 | Banco de questões da prova e do nivelamento, com a contagem de válidas | M | F3.5 | Concluída | 01/12: banco da temporada com "válidas de exigidas" e quantas faltam; nivelamento por nível; questão e gabarito pela `admin_save_exam_question`. Publicada, não apaga questão se o sorteio ficaria sem válidas. Unitários (ida e volta por tipo e texto do gabarito) verdes; o passo do E2E passou no CI da PR #8 |
 | F3.9 | Denúncias: listar, resolver, marcar o episódio como quebrado | P | F3.6 | Concluída | 01/12: abertas com motivo, detalhe e data; resolver, descartar e marcar ou desmarcar o episódio como quebrado; as últimas 20 fechadas. O passo do E2E (denúncia feita por um aluno pela API) passou no CI da PR #8 |
 | F3.10 | E2E: o admin publica uma temporada completa só pelo painel (YouTube simulado no CI) | G | F3.4 a F3.8 | Concluída | 01/12: `e2e/admin.spec.ts`, a 360 px, verde no CI da PR #8 (`9a88b7a`, 5,1 s; o job inteiro com 5 de 5): do nível à temporada publicada, com um aluno conferindo pela API que o rascunho não aparece e o publicado sim. As rodadas anteriores falharam no `npm audit` (cross-spawn 7.0.x com alerta crítico, corrigido no lock para 7.1.2) e num seletor do E2E (a pergunta do quiz aparecia também na área de texto da edição) |
-| F3.11 | `YOUTUBE_API_KEY` na Vercel | P | autor | A fazer | Episódio real cadastrado no preview |
+| F3.11 | `YOUTUBE_API_KEY` na Vercel | P | autor | Em andamento | Episódio real cadastrado pelo painel. 01/12: chave cadastrada na Vercel pelo autor. O episódio real fica para depois do merge: o banco de dev só recebe a migration `admin` pelo `deploy-banco`, e sem ela a página da temporada não abre no painel. Esse cadastro também é a primeira prova real da chave no cabeçalho `X-Goog-Api-Key` (F3.12) |
+| F3.12 | Revisão antes do merge (correção e segurança) e correções | M | F3.10 | Concluída na máquina | 03 e 04/12: duas revisões só de leitura, em agentes separados. Corrigido: o `<select>` e o tipo da questão voltavam ao valor da montagem depois de salvar (um segundo salvamento devolvia o episódio a rascunho), com passos novos no E2E; o gatilho passa a liberar a temporada publicada que muda de lugar; `admin_exam_bank` confere o admin; denúncias abertas antigas sumiam atrás das fechadas; a guarda de apagar questão descontava questão inválida; checklist só conta pergunta com gabarito; limites de tamanho; mensagem do trecho do listening (o Zod ignorava a chave `error` no `addIssue`); YouTube com timeout, chave no cabeçalho, link sem `https://` e URL simulada só local. Testes de banco vermelhos antes da migration (2 de 8 no `admin.test.ts`) e verdes depois (65 de 65); unitários com os casos novos. Os passos novos do E2E só rodam no CI |
+
+## Fase 4 — plano em rascunho (aguarda o ok do autor)
+
+Rascunhado em 02/12 por um agente só de leitura; as afirmações sobre o esquema foram conferidas nas migrations. Branch nova a partir da `main`, depois do merge da PR #8.
+
+- **Escopo:**
+  - Home logada com fileiras (Continuar assistindo, Recomendado para o seu nível, Em destaque, Lançamentos, Mais populares, Minha lista e uma por categoria).
+  - Busca (`/busca`) com filtros de nível e categoria.
+  - Detalhe da temporada (`/temporadas/[id]`), com o estado, o que falta e a Minha lista otimista.
+  - Continuar assistindo já sai do `episode_progress`. Recomendado, sem nivelamento (Fase 7), usa o nível da temporada liberada mais adiantada.
+- **Banco:**
+  - View `season_cards` (`security_invoker`).
+  - Funções `launch_seasons`, `continue_watching`, `recommended_seasons` e `my_list_seasons`, todas `security invoker`.
+  - `popular_seasons` é `security definer` e só devolve o catálogo, sem contagem.
+  - Busca com `pg_trgm` e full-text em português e inglês.
+  - Índice em `episode_progress (updated_at)`. A `my_list` já existe, com RLS.
+- **Perguntas ao autor (com a recomendação):**
+  1. Botão "Começar pelo B1" já na Fase 4 (sim).
+  2. Continuar assistindo por temporada (sim; por episódio na Fase 5).
+  3. Populares sem número e sem mínimo de alunos (sim; rever na LGPD da Fase 9).
+  4. Fileira para toda categoria com temporada publicada (sim).
+  5. Busca sem índice e listas com limite fixo, com `shortcut:` no código (sim).
+  6. Capa só de `i.ytimg.com`, sem mexer na CSP (sim).
+  7. Card da prova só com status até a Fase 7 (sim).
+  8. Direção visual depois do catálogo (sim).
+  9. Começar da `main` depois do merge (sim).
+
+| ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
+| --- | --- | --- | --- | --- | --- |
+| F4.1 | Banco das listas, teste primeiro (view, 5 funções, índice, guardas) | G | — | A fazer | Rascunho fora de toda lista; lançamento de 29 dias entra e de 31 não; populares por aluno distinto em 30 dias, sem expor contagem nem estado de outro aluno; continuar e minha lista só do dono; 3 casos do recomendado. Job `banco` sem ERROR |
+| F4.2 | Busca no banco, teste primeiro (`pg_trgm`, `search_seasons`) | M | F4.1 | A fazer | Acha com e sem acento, por canal, categoria e erro de digitação; rascunho fora |
+| F4.3 | Capa só de `i.ytimg.com` no painel | P | — | A fazer | Unitário recusa outro domínio; CSP sem mudança |
+| F4.4 | Contratos do app: tipos, leituras com zod, regras puras, ações `startTrack` e `toggleMyList`, card e fileira | M | F4.1 (contrato) | A fazer | Unitários vermelhos antes (elegibilidade igual à do `start_exam`, espera, temporada bloqueada aponta a anterior) |
+| F4.5 | Home com as fileiras | M | F4.4 | A fazer | Em 360 px: ordem, vazias somem, estados vazio e de erro; E2E da conta e do admin verdes |
+| F4.6 | Busca e navegação por nível e categoria | M | F4.4 | A fazer | Formulário GET sem JavaScript; parâmetro inválido nunca vira erro |
+| F4.7 | Detalhe da temporada e Minha lista otimista | G | F4.4 | A fazer | Rascunho e id inválido dão 404; o botão volta com aviso se o servidor recusar |
+| F4.8 | E2E do aceite: as listas do material original e o Recomendado | M | F4.1 a F4.7 | A fazer | Verde no CI a 360 px |
+| F4.9 | Fechamento: docs, PR, merge, `deploy-banco`, tipos gerados de novo, advisors | P | F4.1 a F4.8 + autor | A fazer | CI verde na PR e na `main`; advisors sem ERROR |
+
+Em paralelo, por agentes com arquivos próprios: F4.2, F4.3 e F4.4 depois da F4.1; F4.5 a F4.8 juntas, com os nomes combinados antes. Os testes rodam um por vez nesta máquina.
 
 ## Bloqueios
 
@@ -99,4 +140,5 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 - 29/11/2026: PR 1b ([#6](https://github.com/duartedaniel92/englishflix/pull/6)) mesclada (`5fffc44`), com CI verde na PR e na `main`; o `deploy-banco` aplicou as 4 migrations no `englishflix-sp`. F1.11 cumprida (evidências na tabela acima). **Fase 1 concluída.**
 - 30/11/2026: plano da Fase 3 aprovado.
 - 01/12/2026: push da `feat/fase-3-admin` e [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) aberta em rascunho. Duas rodadas vermelhas (o `npm audit` barrou o cross-spawn 7.0.x; um seletor do E2E achava dois elementos) e a terceira verde em todos os jobs, com o E2E do painel passando (aceite da Fase 3).
-- 02/12/2026: revisão da Fase 3 antes do merge (correção e segurança), em agentes separados e só de leitura.
+- 02/12/2026: revisão da Fase 3 antes do merge (correção e segurança), em agentes separados e só de leitura. Segurança: nenhum achado crítico, alto ou médio, 7 baixos. Correção: 2 altos (formulário), 4 médios e lacunas de teste. Plano da Fase 4 rascunhado por um terceiro agente.
+- 03 e 04/12/2026: correções da revisão (F3.12); os agentes de correção pararam no limite de uso e foram retomados.
