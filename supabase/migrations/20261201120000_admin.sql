@@ -98,24 +98,33 @@ grant execute on function public.admin_save_exam_question(
 
 -- Quantas questões a prova da temporada tem e quantas entram no sorteio. "Válida" segue a mesma regra
 -- do start_exam (um teste confere as duas juntas); o sorteio exige o dobro das questões da prova.
+-- Confere o admin por dentro, como as outras: sem isso, só o RLS das tabelas esconderia o banco do aluno.
 create function public.admin_exam_bank(p_season_id uuid) returns jsonb
-language sql stable security invoker set search_path = ''
+language plpgsql stable security invoker set search_path = ''
 as $$
-  select jsonb_build_object(
-    'total', count(*),
-    'valid', count(*) filter (where case when q.type = 'cloze' then k.accepted_answers is not null
-                                         else k.correct_option < jsonb_array_length(q.options) end),
-    'needed', 2 * (select s.exam_question_count from public.seasons s where s.id = p_season_id)
-  )
-    from public.exam_questions q
-    left join public.exam_answer_keys k on k.question_id = q.id
-   where q.season_id = p_season_id
+begin
+  if not private.is_admin() then
+    raise exception 'not_admin';
+  end if;
+  return (
+    select jsonb_build_object(
+      'total', count(*),
+      'valid', count(*) filter (where case when q.type = 'cloze' then k.accepted_answers is not null
+                                           else k.correct_option < jsonb_array_length(q.options) end),
+      'needed', 2 * (select s.exam_question_count from public.seasons s where s.id = p_season_id)
+    )
+      from public.exam_questions q
+      left join public.exam_answer_keys k on k.question_id = q.id
+     where q.season_id = p_season_id
+  );
+end
 $$;
 grant execute on function public.admin_exam_bank(uuid) to authenticated;
 
 -- Ao publicar, quem já concluiu a temporada anterior da trilha ganha a nova. O submit_exam só libera a
 -- seguinte que existe na hora: sem isto, quem terminou o conteúdo disponível nunca receberia a temporada
--- publicada depois. SECURITY DEFINER: o admin não grava o estado dos alunos.
+-- publicada depois. Vale também quando uma publicada muda de lugar (nível ou ordem): a anterior dela muda.
+-- SECURITY DEFINER: o admin não grava o estado dos alunos.
 create function private.release_published_season() returns trigger
 language plpgsql security definer set search_path = ''
 as $$
@@ -137,5 +146,5 @@ begin
 end
 $$;
 
-create trigger release_published_season after insert or update of status on public.seasons
+create trigger release_published_season after insert or update of status, level_id, position on public.seasons
   for each row when (new.status = 'published') execute function private.release_published_season();

@@ -12,6 +12,7 @@ const saveQuiz = (db: PGlite, who: User, episode: string, correct: number, id: s
   ).then((r) => r.rows[0]?.id ?? "");
 
 interface ExamInput {
+  id?: string;
   season?: string | null;
   placementLevel?: string | null;
   type: "mcq" | "cloze" | "listening";
@@ -24,8 +25,16 @@ const saveExam = (db: PGlite, who: User, q: ExamInput) =>
   as(db, who, (tx) =>
     tx.query<{ id: string }>(
       `select public.admin_save_exam_question(p_season_id => $1, p_placement_level_id => $2, p_type => $3, p_prompt => 'Prompt',
-                                              p_options => $4, p_correct_option => $5, p_accepted_answers => $6) as id`,
-      [q.season ?? null, q.placementLevel ?? null, q.type, q.options === undefined ? null : JSON.stringify(q.options), q.correct ?? null, q.accepted ?? null],
+                                              p_options => $4, p_correct_option => $5, p_accepted_answers => $6, p_id => $7) as id`,
+      [
+        q.season ?? null,
+        q.placementLevel ?? null,
+        q.type,
+        q.options === undefined ? null : JSON.stringify(q.options),
+        q.correct ?? null,
+        q.accepted ?? null,
+        q.id ?? null,
+      ],
     ),
   ).then((r) => r.rows[0]?.id ?? "");
 
@@ -54,10 +63,11 @@ describe("questões pelo painel", () => {
 
   it("a prova recusa gabarito que não serve para o tipo da questão", async () => {
     const db = await database();
-    const admin = await createUser(db, { admin: true });
+    const [admin, ana] = [await createUser(db, { admin: true }), await createUser(db)];
     const season = await createSeason(db);
     const invalid = { message: "invalid_answer_key" };
 
+    await expect(saveExam(db, ana, { season, type: "cloze", accepted: ["drink"] })).rejects.toMatchObject({ message: "not_admin" });
     await expect(saveExam(db, admin, { season, type: "cloze", correct: 0 })).rejects.toMatchObject(invalid);
     await expect(saveExam(db, admin, { season, type: "cloze", accepted: [] })).rejects.toMatchObject(invalid);
     await expect(saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], correct: 2 })).rejects.toMatchObject(invalid);
@@ -66,6 +76,25 @@ describe("questões pelo painel", () => {
     expect(await saveExam(db, admin, { season, type: "cloze", accepted: ["drink"] })).not.toBe("");
     expect(await saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], correct: 1 })).not.toBe("");
     expect(await saveExam(db, admin, { placementLevel: await createLevel(db), type: "mcq", options: ["a", "b"], correct: 0 })).not.toBe("");
+  });
+
+  it("a edição troca o tipo da questão e o formato do gabarito, e recusa questão que não existe", async () => {
+    const db = await database();
+    const admin = await createUser(db, { admin: true });
+    const season = await createSeason(db);
+    const id = await saveExam(db, admin, { season, type: "mcq", options: ["a", "b"], correct: 1 });
+
+    await saveExam(db, admin, { id, season, type: "cloze", accepted: ["drink"] });
+    const { rows } = await db.query<{ type: string; options: unknown; correct_option: number | null; accepted_answers: string[] | null }>(
+      `select q.type, q.options, k.correct_option, k.accepted_answers
+         from public.exam_questions q join public.exam_answer_keys k on k.question_id = q.id where q.id = $1`,
+      [id],
+    );
+    expect(rows).toEqual([{ type: "cloze", options: null, correct_option: null, accepted_answers: ["drink"] }]);
+
+    await expect(saveExam(db, admin, { id: crypto.randomUUID(), season, type: "cloze", accepted: ["x"] })).rejects.toMatchObject({
+      message: "question_not_found",
+    });
   });
 
   it("a contagem do banco da prova segue a regra do sorteio", async () => {
@@ -82,6 +111,8 @@ describe("questões pelo painel", () => {
 
     const bank = await as(db, admin, (tx) => tx.query<{ bank: unknown }>("select public.admin_exam_bank($1) as bank", [season]));
     expect(bank.rows[0]?.bank).toEqual({ total: 4, valid: 3, needed: 4 });
+    // O aluno não vê o tamanho nem a validade do banco, nem se um dia o RLS da tabela mudar.
+    await expect(as(db, ana, (tx) => tx.query("select public.admin_exam_bank($1)", [season]))).rejects.toMatchObject({ message: "not_admin" });
 
     await db.query("insert into public.user_season_state (user_id, season_id, state, source) values ($1, $2, 'unlocked', 'start')", [ana.id, season]);
     const start = () => as(db, ana, (tx) => tx.query("select public.start_exam($1)", [season]));
@@ -137,5 +168,46 @@ describe("publicar temporada", () => {
     await publish(db, admin, next);
 
     expect((await state(db, done, next)).rows).toEqual([{ state: "unlocked", source: "exam" }]);
+  });
+
+  it("conta como anterior a última publicada (rascunho no meio fica de fora), não uma mais antiga", async () => {
+    const db = await database();
+    const level = await createLevel(db);
+    const first = await createSeason(db, { levelId: level });
+    const previous = await createSeason(db, { levelId: level });
+    await createSeason(db, { levelId: level, status: "draft" });
+    const next = await createSeason(db, { levelId: level, status: "draft" });
+    const [admin, done, behind] = [await createUser(db, { admin: true }), await createUser(db), await createUser(db)];
+    await setState(db, done, previous, "completed");
+    await setState(db, behind, first, "completed");
+    await setState(db, behind, previous, "unlocked");
+
+    await publish(db, admin, next);
+
+    expect((await state(db, done, next)).rows).toEqual([{ state: "unlocked", source: "exam" }]);
+    expect((await state(db, behind, next)).rows).toEqual([]);
+  });
+
+  it("libera quando uma temporada publicada muda de lugar na trilha", async () => {
+    const db = await database();
+    const level = await createLevel(db);
+    const [first, second, moved] = [
+      await createSeason(db, { levelId: level }),
+      await createSeason(db, { levelId: level }),
+      await createSeason(db, { levelId: level }),
+    ];
+    // Posições com folga, para a temporada caber entre as outras duas.
+    for (const [season, position] of [[first, 10], [second, 30], [moved, 40]] as const) {
+      await db.query("update public.seasons set position = $2 where id = $1", [season, position]);
+    }
+    const [admin, student] = [await createUser(db, { admin: true }), await createUser(db)];
+    await setState(db, student, first, "completed");
+    await setState(db, student, second, "unlocked");
+    expect((await state(db, student, moved)).rows).toEqual([]);
+
+    // Sem liberar aqui, o aluno nunca a receberia: depois da segunda, o sorteio da próxima não a acha mais.
+    await as(db, admin, (tx) => tx.query("update public.seasons set position = 20 where id = $1", [moved]));
+
+    expect((await state(db, student, moved)).rows).toEqual([{ state: "unlocked", source: "exam" }]);
   });
 });
