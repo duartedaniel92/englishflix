@@ -109,15 +109,19 @@ export function Select(props: { label: string; name: string; options: [value: st
   const state = useContext(FormState);
   const id = useId();
   const error = state?.fieldErrors?.[name]?.[0];
+  const selected = state?.values?.[name] ?? defaultValue;
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
+      {/* O React só aplica o defaultValue do select ao montar, e limpa o formulário a cada envio: a key
+          remonta o select quando o valor salvo ou digitado muda, senão ele voltaria ao valor antigo. */}
       <select
+        key={selected}
         id={id}
         name={name}
-        defaultValue={state?.values?.[name] ?? defaultValue}
+        defaultValue={selected}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-erro` : undefined}
         className={INPUT}
@@ -214,7 +218,9 @@ const EXAM_TYPES: [string, string][] = [
 
 /** Campos da questão da prova ou do nivelamento: o tipo escolhido decide quais aparecem. */
 export function ExamQuestionFields({ initial }: { initial?: ExamQuestionValues }) {
-  // Estado do React, e não do formulário: o tipo escolhido sobrevive à limpeza depois de um erro.
+  // O tipo fica no estado do React e nos radios não controlados (defaultChecked): o React atualiza o
+  // defaultChecked a cada render, e a limpeza do formulário depois do envio marca o tipo certo. Com
+  // `checked`, a limpeza voltava ao radio da montagem e o envio seguinte levava o tipo errado.
   const [type, setType] = useState(initial?.type ?? "mcq");
   return (
     <>
@@ -223,7 +229,7 @@ export function ExamQuestionFields({ initial }: { initial?: ExamQuestionValues }
         <div className="flex flex-wrap gap-x-4">
           {EXAM_TYPES.map(([value, label]) => (
             <label key={value} className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="radio" name="type" value={value} checked={type === value} onChange={() => setType(value)} className="size-5" />
+              <input type="radio" name="type" value={value} defaultChecked={type === value} onChange={() => setType(value)} className="size-5" />
               {label}
             </label>
           ))}

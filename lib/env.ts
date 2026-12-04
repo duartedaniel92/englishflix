@@ -4,6 +4,9 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const PUBLISHABLE_KEY = /^sb_publishable_[A-Za-z0-9_-]+$/;
 const SECRET_KEY = /^sb_secret_[A-Za-z0-9_-]+$/;
 
+/** Host da própria máquina (loopback), como `URL.hostname` o devolve. */
+export const isLocalHost = (hostname: string): boolean => LOCAL_HOSTS.has(hostname);
+
 const supabaseUrl = z.url().refine((value) => {
   const url = new URL(value);
   // http só para o Supabase local; fora dele a chave trafegaria sem criptografia.

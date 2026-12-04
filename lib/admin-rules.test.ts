@@ -4,9 +4,12 @@ import {
   categorySchema,
   episodeSchema,
   examAnswerText,
+  examCountError,
+  examDeleteError,
   examQuestionSchema,
   examQuestionValues,
   isId,
+  isValidExamQuestion,
   jsonStrings,
   newSeasonSchema,
   publishChecklist,
@@ -24,6 +27,11 @@ describe("categoria", () => {
     expect(categorySchema.parse({ name: "Negócios", slug: "" })).toEqual({ name: "Negócios", slug: "negocios", featured: false });
     expect(categorySchema.parse({ name: "Viagem", slug: "", featured: "on" }).featured).toBe(true);
     expect(categorySchema.safeParse({ name: "X", slug: "Com Espaço" }).success).toBe(false);
+  });
+
+  it("recusa slug com mais de 60 caracteres", () => {
+    expect(message(categorySchema.safeParse({ name: "X", slug: "a".repeat(61) }))).toBe("Use no máximo 60 caracteres no slug.");
+    expect(categorySchema.safeParse({ name: "X", slug: "a".repeat(60) }).success).toBe(true);
   });
 });
 
@@ -49,6 +57,11 @@ describe("temporada", () => {
   it("recusa capa sem https e nota fora de 1 a 100", () => {
     expect(message(seasonSchema.safeParse({ ...base, cover_url: "http://x.com/a.jpg" }))).toBe("Capa: use um link https.");
     expect(message(seasonSchema.safeParse({ ...base, exam_pass_score: "0" }))).toBe("Nota mínima: o mínimo é 1.");
+  });
+
+  it("recusa link da capa com mais de 500 caracteres", () => {
+    const long = `https://i.ytimg.com/${"a".repeat(481)}`;
+    expect(message(seasonSchema.safeParse({ ...base, cover_url: long }))).toBe("Use no máximo 500 caracteres no link da capa.");
   });
 
   it("nova temporada pede só o nível e o título", () => {
@@ -112,7 +125,9 @@ describe("questões", () => {
       p_media_end_s: 20,
     });
     expect(examQuestionSchema.safeParse({ ...listening, media_end_s: "5" }).success).toBe(false);
-    expect(examQuestionSchema.safeParse({ ...listening, media: "https://vimeo.com/1", media_end_s: "20" }).success).toBe(false);
+    expect(message(examQuestionSchema.safeParse({ ...listening, media: "https://vimeo.com/1", media_end_s: "20" }))).toBe(
+      "Trecho: cole o link do vídeo do YouTube.",
+    );
   });
 });
 
@@ -135,6 +150,15 @@ describe("erros do banco", () => {
         message: 'update or delete on table "levels" violates foreign key constraint "seasons_level_id_fkey" on table "seasons"',
       }),
     ).toBe("O nível tem temporadas: mova ou apague as temporadas antes.");
+  });
+
+  it("avisa quando o registro ligado foi apagado antes de salvar", () => {
+    expect(
+      adminErrorMessage({
+        code: "23503",
+        message: 'insert or update on table "seasons" violates foreign key constraint "seasons_level_id_fkey"',
+      }),
+    ).toBe("O registro ligado não existe mais. Recarregue a página.");
   });
 
   it("traduz os códigos das funções do painel e o RLS, e cai numa mensagem genérica no resto", () => {
@@ -220,5 +244,33 @@ describe("questão da prova guardada", () => {
     expect(examAnswerText({ ...mcq, exam_answer_keys: { correct_option: 5, accepted_answers: null } })).toBe(
       "a opção certa não existe (fica fora do sorteio)",
     );
+  });
+
+  it("é válida pela mesma regra do sorteio (admin_exam_bank e start_exam)", () => {
+    expect(isValidExamQuestion(mcq)).toBe(true);
+    expect(isValidExamQuestion(cloze)).toBe(true);
+    expect(isValidExamQuestion(listening)).toBe(true);
+    expect(isValidExamQuestion({ ...mcq, exam_answer_keys: null })).toBe(false);
+    expect(isValidExamQuestion({ ...mcq, exam_answer_keys: { correct_option: 2, accepted_answers: null } })).toBe(false);
+    expect(isValidExamQuestion({ ...cloze, exam_answer_keys: { correct_option: null, accepted_answers: null } })).toBe(false);
+  });
+
+  describe("temporada publicada", () => {
+    it("só sobe as questões da prova se o banco tiver o dobro de válidas", () => {
+      expect(examCountError({ current: 10, next: 11, valid: 21 })).toBe(
+        "A temporada está publicada e o banco tem 21 questões válidas: 11 na prova pedem 22.",
+      );
+      expect(examCountError({ current: 10, next: 11, valid: 22 })).toBeNull();
+      // Manter ou baixar nunca trava o sorteio.
+      expect(examCountError({ current: 10, next: 10, valid: 0 })).toBeNull();
+      expect(examCountError({ current: 10, next: 5, valid: 0 })).toBeNull();
+    });
+
+    it("não apaga questão válida se o sorteio ficaria sem questões; inválida sai sempre", () => {
+      const bank = { valid: 20, needed: 20 };
+      expect(examDeleteError(mcq, bank)).toBe("A temporada está publicada e o sorteio precisa de 20 questões válidas: sem esta, ficariam 19.");
+      expect(examDeleteError(mcq, { valid: 21, needed: 20 })).toBeNull();
+      expect(examDeleteError({ ...mcq, exam_answer_keys: null }, bank)).toBeNull();
+    });
   });
 });

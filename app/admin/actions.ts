@@ -8,6 +8,8 @@ import {
   adminErrorMessage,
   categorySchema,
   episodeSchema,
+  examCountError,
+  examDeleteError,
   examQuestionSchema,
   isId,
   levelSchema,
@@ -139,22 +141,19 @@ export async function updateSeason(id: string, _: AdminState, formData: FormData
   const parsed = seasonSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return invalid(parsed.error, formData);
   const categories = formData.getAll("categories");
+  if (categories.length > 50) return { message: "Escolha no máximo 50 categorias.", values: typed(formData) };
   if (!categories.every(isId)) return { message: "Categoria inválida. Recarregue a página.", values: typed(formData) };
 
   const current = await supabase.from("seasons").select("status, exam_question_count").eq("id", id).maybeSingle();
   if (current.error) return failed(current.error, formData);
   if (!current.data) return { message: GONE };
   // Publicada: mais questões na prova só se o banco aguentar o sorteio (o dobro), senão o aluno trava.
-  const count = parsed.data.exam_question_count;
-  if (current.data.status === "published" && count > current.data.exam_question_count) {
+  const count = { current: current.data.exam_question_count, next: parsed.data.exam_question_count };
+  if (current.data.status === "published" && count.next > count.current) {
     const bank = await loadExamBank(supabase, id).catch(() => null);
     if (!bank) return { message: UNAVAILABLE, values: typed(formData) };
-    if (bank.valid < 2 * count) {
-      return {
-        fieldErrors: { exam_question_count: [`A temporada está publicada e o banco tem ${bank.valid} questões válidas: ${count} na prova pedem ${2 * count}.`] },
-        values: typed(formData),
-      };
-    }
+    const error = examCountError({ ...count, valid: bank.valid });
+    if (error) return { fieldErrors: { exam_question_count: [error] }, values: typed(formData) };
   }
 
   const update = await supabase.from("seasons").update(parsed.data).eq("id", id);
@@ -355,16 +354,19 @@ export async function savePlacementQuestion(id: string | null, _: AdminState, fo
 export async function deleteExamQuestion(id: string): Promise<AdminState> {
   const { supabase } = await requireAdmin();
   if (!isId(id)) return { message: GONE };
-  const question = await supabase.from("exam_questions").select("season_id, seasons(status)").eq("id", id).maybeSingle();
+  const question = await supabase
+    .from("exam_questions")
+    .select("season_id, type, options, seasons(status), exam_answer_keys(correct_option, accepted_answers)")
+    .eq("id", id)
+    .maybeSingle();
   if (question.error) return failed(question.error);
   if (!question.data) return { message: GONE };
   const { season_id: seasonId, seasons: season } = question.data;
   if (seasonId && season?.status === "published") {
     const bank = await loadExamBank(supabase, seasonId).catch(() => null);
     if (!bank) return { message: UNAVAILABLE };
-    if (bank.valid - 1 < bank.needed) {
-      return { message: `A temporada está publicada e o sorteio precisa de ${bank.needed} questões válidas: sem esta, ficariam ${bank.valid - 1}.` };
-    }
+    const error = examDeleteError(question.data, bank);
+    if (error) return { message: error };
   }
 
   const { error } = await supabase.from("exam_questions").delete().eq("id", id);

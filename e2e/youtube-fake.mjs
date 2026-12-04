@@ -26,7 +26,8 @@ const VIDEOS = {
 createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://127.0.0.1:${PORT}`);
   if (url.pathname === "/health") return response.end("ok");
-  if (url.pathname !== "/youtube/v3/videos" || !url.searchParams.get("key")) {
+  // Como a API real, exige a chave; o app a manda no cabeçalho X-Goog-Api-Key (o Node entrega em minúsculas).
+  if (url.pathname !== "/youtube/v3/videos" || !request.headers["x-goog-api-key"]) {
     response.writeHead(400).end();
     return;
   }

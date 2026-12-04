@@ -37,13 +37,15 @@ export async function loadExamBank(supabase: Client, seasonId: string) {
 /** Checklist de publicação da temporada, com os dados do banco (a regra está em publishChecklist). */
 export async function loadChecklist(supabase: Client, seasonId: string) {
   const [episodes, bank] = await Promise.all([
-    supabase.from("episodes").select("title, status, quiz_questions(count)").eq("season_id", seasonId).order("position"),
+    supabase.from("episodes").select("title, status, quiz_questions(quiz_answer_keys(question_id))").eq("season_id", seasonId).order("position"),
     loadExamBank(supabase, seasonId),
   ]);
   const published = must(episodes).filter((episode) => episode.status === "published");
+  // O submit_quiz só corrige pergunta com gabarito: sem nenhuma, o quiz fica indisponível e o episódio não conclui.
+  const hasQuiz = (episode: (typeof published)[number]) => episode.quiz_questions.some((question) => question.quiz_answer_keys !== null);
   return publishChecklist({
     publishedEpisodes: published.length,
-    episodesWithoutQuiz: published.filter((episode) => !episode.quiz_questions[0]?.count).map((episode) => episode.title),
+    episodesWithoutQuiz: published.filter((episode) => !hasQuiz(episode)).map((episode) => episode.title),
     bank,
   });
 }

@@ -63,7 +63,11 @@ export const levelSchema = z.object({
 });
 
 export const categorySchema = z
-  .object({ name: required("o nome", 60), slug: z.string().trim(), featured: checkbox })
+  .object({
+    name: required("o nome", 60),
+    slug: z.string().trim().max(60, { error: "Use no máximo 60 caracteres no slug." }),
+    featured: checkbox,
+  })
   .transform((category) => ({ ...category, slug: category.slug || slugify(category.name) }))
   .refine((category) => SLUG.test(category.slug), { error: "Slug: use letras minúsculas, números e hífens.", path: ["slug"] });
 
@@ -82,7 +86,14 @@ export const seasonSchema = z.object({
   title: required("o título", 120),
   description: z.string().trim().max(2000, { error: "Use no máximo 2000 caracteres na descrição." }),
   cover_url: z
-    .union([z.literal(""), z.string().trim().regex(/^https:\/\/\S+$/, { error: "Capa: use um link https." })])
+    .union([
+      z.literal(""),
+      z
+        .string()
+        .trim()
+        .max(500, { error: "Use no máximo 500 caracteres no link da capa." })
+        .regex(/^https:\/\/\S+$/, { error: "Capa: use um link https." }),
+    ])
     .transform((url) => url || null),
   featured: checkbox,
   exam_pass_score: integer("Nota mínima", 1, 100),
@@ -143,7 +154,8 @@ export const examQuestionSchema = z
       correct,
       media: z.string().transform((link, ctx) => {
         const id = youtubeVideoId(link);
-        if (!id) ctx.addIssue({ code: "custom", error: "Trecho: cole o link do vídeo do YouTube." });
+        // No addIssue a chave é `message` (a `error` é dos parâmetros do schema e aqui seria ignorada).
+        if (!id) ctx.addIssue({ code: "custom", message: "Trecho: cole o link do vídeo do YouTube." });
         return id ?? "";
       }),
       media_start_s: integer("Início do trecho", 0, 86_400),
@@ -219,6 +231,8 @@ export function adminErrorMessage(error: { code?: string; message?: string }): s
     case "23505":
       return UNIQUE_ERRORS[constraint] ?? "Esse registro já existe.";
     case "23503":
+      // Inserir ou editar apontando para um registro que outra aba apagou; o resto é apagar com filhos.
+      if (message.startsWith("insert or update on table")) return "O registro ligado não existe mais. Recarregue a página.";
       return FOREIGN_KEY_ERRORS[constraint] ?? "Há registros ligados a este. Apague-os antes.";
     case "P0001":
       return FUNCTION_ERRORS[message] ?? GENERIC_ERROR;
@@ -310,6 +324,29 @@ export function examQuestionValues(question: StoredExamQuestion): ExamQuestionVa
     media_start_s: question.media_start_s?.toString() ?? "",
     media_end_s: question.media_end_s?.toString() ?? "",
   };
+}
+
+type ExamQuestionKey = Pick<StoredExamQuestion, "type" | "options" | "exam_answer_keys">;
+
+/** Entra no sorteio pela regra do admin_exam_bank e do start_exam: lacuna com respostas aceitas; as outras com uma opção que existe. */
+export function isValidExamQuestion(question: ExamQuestionKey): boolean {
+  const key = question.exam_answer_keys;
+  if (question.type === "cloze") return key?.accepted_answers != null;
+  const correct = key?.correct_option;
+  return typeof correct === "number" && Array.isArray(question.options) && correct < question.options.length;
+}
+
+/** Temporada publicada: subir as questões da prova sem o dobro de válidas no banco travaria o start_exam. */
+export function examCountError(input: { current: number; next: number; valid: number }): string | null {
+  const { current, next, valid } = input;
+  if (next <= current || valid >= 2 * next) return null;
+  return `A temporada está publicada e o banco tem ${valid} questões válidas: ${next} na prova pedem ${2 * next}.`;
+}
+
+/** Temporada publicada: apagar uma questão válida não pode deixar o sorteio sem questões. Inválida não conta. */
+export function examDeleteError(question: ExamQuestionKey, bank: { valid: number; needed: number }): string | null {
+  if (!isValidExamQuestion(question) || bank.valid - 1 >= bank.needed) return null;
+  return `A temporada está publicada e o sorteio precisa de ${bank.needed} questões válidas: sem esta, ficariam ${bank.valid - 1}.`;
 }
 
 const OUT_OF_DRAW = "fica fora do sorteio";

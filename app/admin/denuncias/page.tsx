@@ -11,16 +11,21 @@ export const metadata: Metadata = { title: "Denúncias — Admin" };
 const date = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 
+const COLUMNS = "id, reason, details, status, created_at, resolved_at, episode_id, episodes(title, is_broken, seasons(title))";
+
 export default async function ReportsPage() {
   const { supabase } = await requireAdmin();
-  const reports = await supabase
-    .from("video_reports")
-    .select("id, reason, details, status, created_at, resolved_at, episode_id, episodes(title, is_broken, seasons(title))")
-    .order("created_at", { ascending: false })
-    .limit(100)
-    .then(must);
-  const open = reports.filter((report) => report.status === "open");
-  const closed = reports.filter((report) => report.status !== "open").slice(0, 20);
+  // Abertas sem corte (um corte comum às duas listas escondia as abertas antigas atrás das fechadas).
+  const [open, closed] = await Promise.all([
+    supabase.from("video_reports").select(COLUMNS).eq("status", "open").order("created_at", { ascending: false }).then(must),
+    supabase
+      .from("video_reports")
+      .select(COLUMNS)
+      .neq("status", "open")
+      .order("resolved_at", { ascending: false, nullsFirst: false })
+      .limit(20)
+      .then(must),
+  ]);
 
   return (
     <main className="grid gap-10">

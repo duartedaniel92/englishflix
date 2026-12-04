@@ -130,6 +130,13 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await data.getByLabel("Status").selectOption({ label: "Publicado" });
     await data.getByRole("button", { name: "Salvar episódio" }).click();
     await expect(data.getByRole("status")).toHaveText("Episódio salvo.");
+    // O React limpa o formulário a cada envio: o select precisa mostrar o status salvo, senão o próximo
+    // envio devolve o episódio a rascunho (a publicação da temporada, adiante, depende dele publicado).
+    await expect(data.getByLabel("Status")).toHaveValue("published");
+    await Promise.all([
+      page.waitForResponse((response) => response.request().method() === "POST"),
+      data.getByRole("button", { name: "Salvar episódio" }).click(),
+    ]);
   });
 
   await test.step("banco da prova: duas questões válidas bastam para sortear uma", async () => {
@@ -151,6 +158,23 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await expect(question.getByRole("status")).toHaveText("Questão adicionada.");
     await expect(page.getByText("2 válidas de 2", { exact: false })).toBeVisible();
     await expect(page.getByText(/^Faltam/)).toHaveCount(0);
+
+    // Listening com o trecho errado: depois do erro, o envio corrigido precisa levar o tipo escolhido
+    // (a limpeza do formulário não pode voltar o radio para o da montagem). O link vai sem https://.
+    await question.getByLabel("Listening (trecho do YouTube)").check();
+    await question.getByLabel("Enunciado").fill("Listen: when does she wake up?");
+    await question.getByLabel("Opções").fill("At 6\nAt 7");
+    await question.getByLabel("Número da opção certa").fill("2");
+    await question.getByLabel("Vídeo do trecho").fill("https://vimeo.com/1");
+    await question.getByLabel("Início do trecho (segundos)").fill("10");
+    await question.getByLabel("Fim do trecho (segundos)").fill("20");
+    await question.getByRole("button", { name: "Adicionar questão" }).click();
+    await expect(question.getByText("Trecho: cole o link do vídeo do YouTube.")).toBeVisible();
+    await question.getByLabel("Vídeo do trecho").fill("youtu.be/e2eVideo001");
+    await question.getByRole("button", { name: "Adicionar questão" }).click();
+    await expect(question.getByRole("status")).toHaveText("Questão adicionada.");
+    await expect(page.locator("summary").filter({ hasText: "Listening: Listen: when does she wake up?" })).toBeVisible();
+    await expect(page.getByText("3 válidas de 2", { exact: false })).toBeVisible();
   });
 
   await test.step("a temporada publica com o checklist completo, e só então o aluno a vê", async () => {

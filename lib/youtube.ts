@@ -1,15 +1,20 @@
 import { z } from "zod";
+import { isLocalHost } from "./env";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_HOSTS = new Set(["youtube.com", "youtube-nocookie.com"]);
+const GOOGLE_API = "https://www.googleapis.com/youtube/v3";
 
-/** ID do vídeo a partir do link que o admin cola (watch, youtu.be, shorts, embed) ou do próprio ID. */
+/** ID do vídeo a partir do link que o admin cola (watch, youtu.be, shorts, embed, live; com ou sem https://) ou do próprio ID. */
 export function youtubeVideoId(input: string): string | null {
+  // Nenhum link de vídeo chega perto disso; texto maior nem vai para o parser.
+  if (input.length > 300) return null;
   const text = input.trim();
   if (VIDEO_ID.test(text)) return text;
   let url: URL;
   try {
-    url = new URL(text);
+    // A dica do formulário mostra o link sem esquema ("youtu.be/..."), que o parser sozinho recusaria.
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
   } catch {
     return null;
   }
@@ -64,6 +69,7 @@ export type YoutubeError =
   | "video_private"
   | "video_not_embeddable"
   | "video_live"
+  | "video_duration_unknown"
   | "youtube_unavailable"
   | "youtube_not_configured";
 
@@ -71,7 +77,7 @@ const THUMBNAIL_SIZES = ["maxres", "standard", "high", "medium", "default"];
 
 /**
  * Confere o vídeo na YouTube Data API (1 unidade da cota por chamada) e devolve o que o episódio guarda.
- * Recusa vídeo inexistente, privado, sem incorporação ou ao vivo. A chave fica só no servidor.
+ * Recusa vídeo inexistente, privado, sem incorporação, ao vivo ou com duração ilegível. A chave fica só no servidor.
  */
 export async function lookupVideo(link: string): Promise<{ ok: true; video: YoutubeVideo } | { ok: false; code: YoutubeError }> {
   const id = youtubeVideoId(link);
@@ -79,10 +85,18 @@ export async function lookupVideo(link: string): Promise<{ ok: true; video: Yout
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) return { ok: false, code: "youtube_not_configured" };
 
-  // YOUTUBE_API_URL existe só para o E2E apontar para um YouTube simulado.
-  const api = process.env.YOUTUBE_API_URL ?? "https://www.googleapis.com/youtube/v3";
-  const url = `${api}/videos?${new URLSearchParams({ part: "snippet,contentDetails,status", id, key })}`;
-  const response = await fetch(url, { cache: "no-store" }).catch(() => null);
+  // YOUTUBE_API_URL existe só para o E2E apontar para o YouTube simulado. Fora da própria máquina
+  // ela é ignorada: a chave nunca segue para outro servidor.
+  const custom = process.env.YOUTUBE_API_URL ?? "";
+  const customUrl = URL.parse(custom);
+  const local = customUrl && ["http:", "https:"].includes(customUrl.protocol) && isLocalHost(customUrl.hostname);
+  const url = `${local ? custom : GOOGLE_API}/videos?${new URLSearchParams({ part: "snippet,contentDetails,status", id })}`;
+  // A chave vai no cabeçalho, não na URL, que pode parar em log. Sem resposta em 8 s, conta como fora do ar.
+  const response = await fetch(url, {
+    cache: "no-store",
+    headers: { "X-Goog-Api-Key": key },
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
   const parsed = response?.ok ? videosResponse.safeParse(await response.json().catch(() => null)) : null;
   if (!parsed?.success) return { ok: false, code: "youtube_unavailable" };
 
@@ -91,7 +105,9 @@ export async function lookupVideo(link: string): Promise<{ ok: true; video: Yout
   if (item.status.privacyStatus === "private") return { ok: false, code: "video_private" };
   if (!item.status.embeddable) return { ok: false, code: "video_not_embeddable" };
   const durationS = isoDurationSeconds(item.contentDetails.duration);
-  if (!durationS || (item.snippet.liveBroadcastContent ?? "none") !== "none") return { ok: false, code: "video_live" };
+  // Transmissão ao vivo ou agendada vem marcada no snippet ou com duração zero ("P0D").
+  if (durationS === 0 || (item.snippet.liveBroadcastContent ?? "none") !== "none") return { ok: false, code: "video_live" };
+  if (durationS === null) return { ok: false, code: "video_duration_unknown" };
 
   const thumbnails = item.snippet.thumbnails ?? {};
   const thumbnail = THUMBNAIL_SIZES.map((size) => thumbnails[size]?.url).find((u) => u?.startsWith("https://"));
@@ -114,6 +130,7 @@ const MESSAGES: Record<YoutubeError, string> = {
   video_private: "O vídeo é privado. Só vídeos públicos ou não listados podem virar episódio.",
   video_not_embeddable: "O dono do vídeo não permite que ele seja tocado em outros sites.",
   video_live: "Transmissão ao vivo não pode virar episódio.",
+  video_duration_unknown: "Não deu para ler a duração do vídeo. Confira o link ou tente outro vídeo.",
   youtube_unavailable: "Não deu para consultar o YouTube agora. Tente de novo.",
   youtube_not_configured: "Falta configurar a chave da API do YouTube (YOUTUBE_API_KEY).",
 };

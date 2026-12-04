@@ -67,7 +67,7 @@ export default async function SeasonPage({ params }: PageProps<"/admin/temporada
             action={unpublishSeason.bind(null, id)}
             label="Voltar para rascunho"
             submit="Voltar para rascunho"
-            confirm="Os alunos deixam de ver a temporada até ela ser publicada de novo. Continuar?"
+            confirm="Os alunos deixam de ver a temporada até ela ser publicada de novo, e quem passar na prova da anterior nesse meio-tempo recebe a seguinte. Continuar?"
           />
         ) : (
           <AdminForm action={publishSeason.bind(null, id)} label="Publicar temporada" submit="Publicar" />
