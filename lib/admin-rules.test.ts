@@ -55,7 +55,13 @@ describe("temporada", () => {
   });
 
   it("recusa capa sem https e nota fora de 1 a 100", () => {
-    expect(message(seasonSchema.safeParse({ ...base, cover_url: "http://x.com/a.jpg" }))).toBe("Capa: use um link https.");
+    const onlyYoutube = "Capa: use o link de uma miniatura do YouTube (https://i.ytimg.com/...).";
+    expect(message(seasonSchema.safeParse({ ...base, cover_url: "http://i.ytimg.com/vi/x/hqdefault.jpg" }))).toBe(onlyYoutube);
+    // A CSP só libera imagens do i.ytimg.com: capa de outro domínio não apareceria para o aluno.
+    expect(message(seasonSchema.safeParse({ ...base, cover_url: "https://example.com/a.jpg" }))).toBe(onlyYoutube);
+    expect(seasonSchema.parse({ ...base, cover_url: "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg" }).cover_url).toBe(
+      "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+    );
     expect(message(seasonSchema.safeParse({ ...base, exam_pass_score: "0" }))).toBe("Nota mínima: o mínimo é 1.");
   });
 

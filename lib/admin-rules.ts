@@ -92,7 +92,8 @@ export const seasonSchema = z.object({
         .string()
         .trim()
         .max(500, { error: "Use no máximo 500 caracteres no link da capa." })
-        .regex(/^https:\/\/\S+$/, { error: "Capa: use um link https." }),
+        // A CSP só libera imagens do i.ytimg.com (img-src): capa de outro domínio não apareceria para o aluno.
+        .regex(/^https:\/\/i\.ytimg\.com\/\S+$/, { error: "Capa: use o link de uma miniatura do YouTube (https://i.ytimg.com/...)." }),
     ])
     .transform((url) => url || null),
   featured: checkbox,
