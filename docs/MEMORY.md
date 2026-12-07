@@ -1,6 +1,6 @@
 # MEMORY — EnglishFlix
 
-Atualização: 04/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8), revisada e corrigida (F3.12); falta o merge. Plano da Fase 4 em rascunho no [TASKS.md](TASKS.md).
+Atualização: 06/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8), revisada e corrigida (F3.12); falta o merge. Plano da Fase 4 em rascunho no [TASKS.md](TASKS.md).
 
 ## Estado atual
 
@@ -69,7 +69,7 @@ Atualização: 04/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido n
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 3 na branch `feat/fase-3-admin`, com a [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) revisada e corrigida (F3.12): falta conferir o CI das correções, marcar a PR como pronta e o merge (autor). Depois do merge: o `deploy-banco` aplica a migration `admin`, o autor cadastra um episódio real (F3.11) e os tipos do banco são gerados de novo. A Fase 4 começa pelo plano em rascunho no [TASKS.md](TASKS.md), depois do ok do autor.
+- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 3 na branch `feat/fase-3-admin`, com a [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) revisada e corrigida (F3.12) e o CI verde em `b5359c8`: falta marcar a PR como pronta e o merge (autor). Depois do merge: o `deploy-banco` aplica a migration `admin`, o autor cadastra um episódio real (F3.11) e os tipos do banco são gerados de novo. A Fase 4 começa pelo plano em rascunho no [TASKS.md](TASKS.md), depois do ok do autor.
 - 01/12: com 0,4 GB de RAM livre, o teste de banco ficou 52 minutos esperando o worker do Vitest e falhou sem rodar nenhum teste, enquanto um `gh run view --log` baixava o log inteiro de uma rodada do CI. Sozinho, logo depois, passou em 17 s. Lição: nada pesado em paralelo com o PGlite; lint e tipos juntos levam uns 10 minutos nesta máquina. Da Fase 2, ficou com o autor conferir o link do e-mail num cadastro novo. Na Vercel entram só 5 variáveis (as 2 `NEXT_PUBLIC_SUPABASE_*`, a chave do site do Turnstile e as 2 do Upstash); a `SUPABASE_SECRET_KEY` ainda não é usada pelo app. O conector da Vercel recebe 403 ao listar variáveis.
 - **Antes do merge da Fase 2:** sem as variáveis `NEXT_PUBLIC_SUPABASE_*` na Vercel, o `proxy.ts` falha em toda página (500), inclusive em produção. A F2.8 vem antes do merge.
 - Não oferecer exclusão no `xp_config` (nem no painel nem em fase futura): o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
