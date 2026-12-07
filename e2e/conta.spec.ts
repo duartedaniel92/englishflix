@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { captchaReady } from "./helpers";
 
 // Mailpit do Supabase local (supabase start no CI): recebe os e-mails do Auth.
 const MAILPIT = "http://127.0.0.1:54324";
@@ -20,11 +21,6 @@ async function emailLink(request: APIRequestContext, to: string, subject: string
     .not.toBe("");
   const message = (await (await request.get(`${MAILPIT}/api/v1/message/${id}`)).json()) as { HTML: string };
   return (/href="([^"]+)"/.exec(message.HTML)?.[1] ?? "").replaceAll("&amp;", "&");
-}
-
-/** O Turnstile de teste da Cloudflare entrega o token sozinho; sem JavaScript (CSP errada), ele não aparece. */
-async function captchaReady(page: Page) {
-  await expect(page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 30_000 });
 }
 
 // Um teste só: o Auth local envia no máximo 2 e-mails por hora (supabase/config.jsonc), o da confirmação e o da senha.

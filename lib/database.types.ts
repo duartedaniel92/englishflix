@@ -1,5 +1,6 @@
 // Gerado do banco (supabase gen types typescript, schema public), só com Database e Json. Gerar de novo a
-// cada migration que mude tabela ou RPC do schema public.
+// cada migration que mude tabela ou RPC do schema public. As funções admin_* entraram à mão, no formato do
+// gerador, antes do deploy da migration admin; gerar de novo depois dele deve reproduzi-las igual.
 export type Json =
   | string
   | number
@@ -1039,6 +1040,33 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_exam_bank: { Args: { p_season_id: string }; Returns: Json }
+      admin_save_exam_question: {
+        Args: {
+          p_accepted_answers?: string[]
+          p_correct_option?: number
+          p_id?: string
+          p_media_end_s?: number
+          p_media_start_s?: number
+          p_media_video_id?: string
+          p_options?: Json
+          p_placement_level_id?: string
+          p_prompt: string
+          p_season_id?: string
+          p_type: Database["public"]["Enums"]["exam_question_type"]
+        }
+        Returns: string
+      }
+      admin_save_quiz_question: {
+        Args: {
+          p_correct_option: number
+          p_episode_id: string
+          p_id?: string
+          p_options: Json
+          p_prompt: string
+        }
+        Returns: string
+      }
       delete_my_account: { Args: never; Returns: undefined }
       export_my_data: { Args: never; Returns: Json }
       record_progress: {

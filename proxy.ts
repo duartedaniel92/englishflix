@@ -3,6 +3,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { publicEnv } from "@/lib/env";
 
 const TURNSTILE = "https://challenges.cloudflare.com";
+// Miniaturas dos vídeos (servidas pelo YouTube; o endereço vem da YouTube Data API).
+const YOUTUBE_THUMBNAILS = "https://i.ytimg.com";
 
 /** CSP com nonce em toda página e renovação da sessão do Supabase antes de a página ler os cookies. */
 export async function proxy(request: NextRequest) {
@@ -13,7 +15,7 @@ export async function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${devEval}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${YOUTUBE_THUMBNAILS}`,
     "font-src 'self'",
     `frame-src ${TURNSTILE}`,
     "object-src 'none'",

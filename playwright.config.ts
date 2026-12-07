@@ -15,11 +15,19 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
     },
   ],
-  webServer: {
-    // No CI o build já foi feito, então `next start` sobe rápido; local, reaproveita o `next dev`.
-    command: process.env.CI ? "npm run start" : "npm run dev",
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // YouTube Data API simulada: o app aponta para ela com YOUTUBE_API_URL (no CI, no env do job).
+      command: "node e2e/youtube-fake.mjs",
+      url: "http://127.0.0.1:3999/health",
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // No CI o build já foi feito, então `next start` sobe rápido; local, reaproveita o `next dev`.
+      command: process.env.CI ? "npm run start" : "npm run dev",
+      url: BASE_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });
