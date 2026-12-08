@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = "http://localhost:3000";
+// E2E_PORT deixa rodar mais de um app ao mesmo tempo (um por worktree), contra o mesmo Supabase local.
+const PORT = process.env.E2E_PORT ?? "3000";
+const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,7 +26,7 @@ export default defineConfig({
     },
     {
       // No CI o build já foi feito, então `next start` sobe rápido; local, reaproveita o `next dev`.
-      command: process.env.CI ? "npm run start" : "npm run dev",
+      command: process.env.CI ? "npm run start" : `npx next dev -p ${PORT}`,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
