@@ -787,6 +787,41 @@ export type Database = {
           },
         ]
       }
+      study_days: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          seconds: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_badges: {
         Row: {
           badge_id: string
@@ -1037,7 +1072,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      season_cards: {
+        Row: {
+          category_ids: string[] | null
+          cover_url: string | null
+          description: string | null
+          episode_count: number | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          my_state: Database["public"]["Enums"]["season_state"] | null
+          position: number | null
+          published_at: string | null
+          title: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_exam_bank: { Args: { p_season_id: string }; Returns: Json }
@@ -1067,8 +1119,42 @@ export type Database = {
         }
         Returns: string
       }
+      continue_watching: {
+        Args: { p_limit?: number }
+        Returns: {
+          duration_s: number
+          episode_id: string
+          episode_position: number
+          episode_title: string
+          position_s: number
+          season_id: string
+          season_title: string
+          start_s: number | null
+          thumbnail_url: string | null
+          updated_at: string
+          watched_pct: number
+        }[]
+      }
       delete_my_account: { Args: never; Returns: undefined }
+      due_flashcards: {
+        Args: { p_limit?: number }
+        Returns: {
+          definition_pt: string
+          due_at: string | null
+          episode_id: string
+          episode_title: string
+          example: string
+          is_new: boolean
+          term: string
+          vocabulary_id: string
+        }[]
+      }
+      exam_status: { Args: { p_season_id: string }; Returns: Json }
       export_my_data: { Args: never; Returns: Json }
+      issue_certificate: { Args: { p_level_id: string }; Returns: Json }
+      my_week: { Args: never; Returns: Json }
+      popular_seasons: { Args: { p_limit?: number }; Returns: string[] }
+      recommended_seasons: { Args: { p_limit?: number }; Returns: string[] }
       record_progress: {
         Args: {
           p_episode_id: string
@@ -1095,9 +1181,27 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_flashcard: {
+        Args: { p_grade: number; p_vocabulary_id: string }
+        Returns: Json
+      }
+      search_seasons: {
+        Args: {
+          p_category_id?: string
+          p_level_id?: string
+          p_limit?: number
+          p_query: string
+        }
+        Returns: string[]
+      }
       start_exam: { Args: { p_season_id: string }; Returns: Json }
+      start_placement: { Args: never; Returns: Json }
       start_track: { Args: never; Returns: string }
       submit_exam: {
+        Args: { p_answers: Json; p_attempt_id: string }
+        Returns: Json
+      }
+      submit_placement: {
         Args: { p_answers: Json; p_attempt_id: string }
         Returns: Json
       }
@@ -1105,6 +1209,7 @@ export type Database = {
         Args: { p_answers: Json; p_episode_id: string }
         Returns: Json
       }
+      verify_certificate: { Args: { p_code: string }; Returns: Json }
     }
     Enums: {
       exam_kind: "season" | "placement"
