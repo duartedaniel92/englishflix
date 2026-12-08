@@ -41,7 +41,7 @@ Toda função lança exceção com um código em inglês na mensagem; o app trad
 - `my_week()` → `{ goal_minutes, seconds, streak_current, streak_best, days: [{day, seconds}] }`, semana de segunda a domingo (São Paulo).
 - Medalha de temporada criada sozinha ao publicar (gatilho), com as publicadas de antes preenchidas.
 - `issue_certificate(p_level_id uuid)` → `{ code, level_code, issued_at }`. Exige o nível com temporada publicada e todas as publicadas dele concluídas. Repetir devolve o mesmo. Código: 12 caracteres `[0-9A-F]` de `gen_random_uuid()`. Erro: `certificate_not_eligible`.
-- `verify_certificate(p_code text)` → `{ display_name, level_code, issued_at }` ou `null`. `security definer`, com execute para `anon` (página pública de verificação).
+- `verify_certificate(p_code text)` → `{ display_name, level_code, issued_at }` ou `null`. Execute só para `service_role`: a página pública chama pelo servidor com `createAdminClient()` (`lib/supabase/admin.ts`), e o visitante continua sem acesso a nenhuma função (guarda do CONSTRAINTS).
 
 ## Rotas do app
 
