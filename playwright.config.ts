@@ -14,7 +14,14 @@ export default defineConfig({
   projects: [
     {
       name: "celular-360",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 360, height: 780 },
+        isMobile: true,
+        hasTouch: true,
+        // Máquina com outro Chromium já instalado (ambiente de nuvem): PW_CHROMIUM aponta para ele.
+        launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+      },
     },
   ],
   webServer: [
