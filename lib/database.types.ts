@@ -1149,6 +1149,7 @@ export type Database = {
           vocabulary_id: string
         }[]
       }
+      exam_review: { Args: { p_attempt_id: string }; Returns: Json }
       exam_status: { Args: { p_season_id: string }; Returns: Json }
       export_my_data: { Args: never; Returns: Json }
       issue_certificate: { Args: { p_level_id: string }; Returns: Json }

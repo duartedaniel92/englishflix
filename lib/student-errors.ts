@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   flashcard_unavailable: "Essa carta não está disponível para você.",
   invalid_grade: "Resposta inválida. Tente de novo.",
   certificate_not_eligible: "Conclua todas as temporadas do nível para emitir o certificado.",
+  attempt_not_found: "Essa tentativa não existe ou ainda não foi enviada.",
 };
 
 export const GENERIC_STUDENT_ERROR = "Algo deu errado. Tente de novo em instantes.";

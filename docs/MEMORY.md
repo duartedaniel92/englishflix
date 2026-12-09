@@ -1,19 +1,23 @@
 # MEMORY — EnglishFlix
 
-Atualização: 06/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8), revisada e corrigida (F3.12); falta o merge. Plano da Fase 4 em rascunho no [TASKS.md](TASKS.md).
+Atualização: 09/12/2026. Status: Fases 0 a 3 concluídas. Fases 4 a 9 em andamento desde 08/12 na branch `claude/amazing-franklin-eo644q` (sessão de nuvem), por agentes em paralelo sobre o contrato de [CONTRATOS.md](CONTRATOS.md). Quebra e status no [TASKS.md](TASKS.md).
 
 ## Estado atual
 
 - **Fase 0 concluída** em 27/11: [PR #1](https://github.com/duartedaniel92/englishflix/pull/1) mesclado na `main`; produção pública em <https://englishflix-pearl.vercel.app>.
 - **Fase 1 concluída** em 29/11. A PR 1a (esquema, RLS, harness de testes e CI do banco; [#5](https://github.com/duartedaniel92/englishflix/pull/5), `c29acba`) e a PR 1b (funções; [#6](https://github.com/duartedaniel92/englishflix/pull/6), `5fffc44`) estão mescladas e aplicadas no projeto de dev. A F1.11 provou as regras também no banco remoto. Ver [TASKS.md](TASKS.md).
 - **Fase 2 concluída** em 30/11: [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) mesclada (`719835c`); CI da `main` verde e `exam_xp` aplicada no projeto de dev.
-- **Fase 3 com o aceite cumprido** (painel admin) na branch `feat/fase-3-admin`: o E2E em que o admin publica uma temporada completa só pelo painel passou no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) em 01/12 (`9a88b7a`, todos os jobs verdes). A PR segue em rascunho até a revisão. Quebra e status em [TASKS.md](TASKS.md).
+- **Fase 3 concluída** em 06/12: [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada (`d844ecd`), CI da `main` verde. Falta só a F3.11 (episódio real pelo painel, com o autor).
+- **Fases 4 a 9 em andamento** (08/12): contrato em [CONTRATOS.md](CONTRATOS.md) (funções, view, formatos de retorno e rotas); um agente por área (banco; catálogo; player e tarefas; prova, nivelamento e engajamento; operação), cada um no seu worktree e com arquivos próprios; o líder integra, revisa e roda as verificações.
 - Histórico da Fase 2: branch `feat/fase-2-auth`, [PR #7](https://github.com/duartedaniel92/englishflix/pull/7). Código completo e CI verde em 30/11 (`540cc4e`), com o E2E do ciclo da conta; configuração remota feita e cadastro real no preview (F2.8). Pendente do autor: um cadastro novo para conferir que o link do e-mail começa com o domínio do app e traz `token_hash` (a troca dos modelos no painel ficou com o autor; ninguém conferiu ainda).
 
 ## Decisões
 
 | Data | Decisão | Motivo | Impacto | Fonte |
 | --- | --- | --- | --- | --- |
+| 08/12/2026 | Fases 4 a 9 por contrato e agentes em paralelo; perguntas da Fase 4 fechadas pelas recomendações do rascunho | O autor pediu para continuar e finalizar a aplicação com agentes | [CONTRATOS.md](CONTRATOS.md) é a fonte entre banco e telas; mudou, muda nos dois lados e nos tipos | Autor, 08/12 |
+| 08/12/2026 | Verificação pública do certificado pelo servidor, com a chave secreta (`createAdminClient`), e `verify_certificate` só para `service_role` | Manter a guarda "visitante sem acesso a nenhuma função" do CONSTRAINTS | A página `/certificado/[code]` valida o código antes de chamar | [CONTRATOS.md](CONTRATOS.md) |
+| 08/12/2026 | E2E com `E2E_PORT` e `PW_CHROMIUM` (opcionais) | Rodar mais de um app contra o mesmo Supabase local e usar o Chromium já instalado na máquina de nuvem | Sem as variáveis, nada muda (CI igual) | `playwright.config.ts` |
 | 27/11/2026 | Escopo, stack e regras do prompt mestre | Decisões fechadas pelo autor | Tudo | [PROMPT_MESTRE.md](PROMPT_MESTRE.md) |
 | 27/11/2026 | ~~Supabase local com Docker Desktop~~ (substituída no mesmo dia pela linha abaixo) | Migrations e testes de RLS iguais na máquina e no CI | — | [ADR 0001](adr/0001-stack-e-hospedagem.md) |
 | 27/11/2026 | Supabase: projeto remoto de dev + testes de banco no CI | A máquina tem 3,7 GB de RAM, 2 núcleos e pouco disco; Docker + Supabase local não cabem | Sem Docker local; projeto de dev e job de banco no CI na Fase 1 | [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md) |
@@ -69,11 +73,11 @@ Atualização: 06/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido n
 - Sessões do Claude Code abertas antes de uma instalação herdam o PATH antigo: nesses casos, chamar pelo caminho completo ou abrir uma sessão nova.
 - 27/11: erro meu na descoberta. Dei o WSL2 como instalado porque o `wsl.exe` existia, mas ele é só um atalho presente em todo Windows 11; o WSL não estava instalado. Também recomendei Docker sem olhar RAM e disco. Lição: antes de propor uma pilha local pesada, medir RAM, núcleos e disco livre.
 - 27/11: histórico varrido com gitleaks (limpo); hook ativo (`npm run prepare`) e testado nos dois sentidos.
-- Ao retomar: conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fase 3 na branch `feat/fase-3-admin`, com a [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) revisada e corrigida (F3.12) e o CI verde em `b5359c8`: falta marcar a PR como pronta e o merge (autor). Depois do merge: o `deploy-banco` aplica a migration `admin`, o autor cadastra um episódio real (F3.11) e os tipos do banco são gerados de novo. A Fase 4 começa pelo plano em rascunho no [TASKS.md](TASKS.md), depois do ok do autor.
+- Ao retomar: na máquina do autor, conferir o espaço livre no C: e a RAM livre (bloqueio em [TASKS.md](TASKS.md)). Fases 4 a 9 na branch `claude/amazing-franklin-eo644q`; quando a integração terminar, abrir a PR (com o ok do autor) para o CI rodar o E2E com login. Depois do merge: `deploy-banco`, tipos gerados de novo, F3.11 e os segredos da Fase 9 (ver `docs/OPERACAO.md`, quando existir).
 - 01/12: com 0,4 GB de RAM livre, o teste de banco ficou 52 minutos esperando o worker do Vitest e falhou sem rodar nenhum teste, enquanto um `gh run view --log` baixava o log inteiro de uma rodada do CI. Sozinho, logo depois, passou em 17 s. Lição: nada pesado em paralelo com o PGlite; lint e tipos juntos levam uns 10 minutos nesta máquina. Da Fase 2, ficou com o autor conferir o link do e-mail num cadastro novo. Na Vercel entram só 5 variáveis (as 2 `NEXT_PUBLIC_SUPABASE_*`, a chave do site do Turnstile e as 2 do Upstash); a `SUPABASE_SECRET_KEY` ainda não é usada pelo app. O conector da Vercel recebe 403 ao listar variáveis.
 - **Antes do merge da Fase 2:** sem as variáveis `NEXT_PUBLIC_SUPABASE_*` na Vercel, o `proxy.ts` falha em toda página (500), inclusive em produção. A F2.8 vem antes do merge.
 - Não oferecer exclusão no `xp_config` (nem no painel nem em fase futura): o `award_xp` exige a linha, e sem ela o envio do quiz e da prova falha.
-- Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra.
+- Fase 7: a revisão da prova numa visita posterior precisa de uma função que devolva o enunciado das questões da tentativa enviada (o aluno não lê `exam_questions`). O app também precisa fechar a tentativa vencida com `submit_exam` antes de começar outra. 09/12: entrou no contrato como `exam_review` e na regra de tentativa vencida do `submit_placement` ([CONTRATOS.md](CONTRATOS.md)).
 - Dependabot aberto em 28/11: [#3](https://github.com/duartedaniel92/englishflix/pull/3) (ESLint 10) tem CI verde, mas antes do merge falta provar com violações de propósito que o piso do ESLint continua barrando; [#4](https://github.com/duartedaniel92/englishflix/pull/4) (TypeScript 7) quebra no `npm ci` porque o `typescript-eslint` ainda não aceita o 7. Esperar.
 - Produção: só o domínio `englishflix-pearl.vercel.app` é público; os endereços longos de deploy pedem login da Vercel (esperado).
 - Vercel: projeto `englishflix` (`prj_75oI0hLlUVYmTV8cMuEae16l9CtC`) no time `team_TJPbgfxkBJ9lqXbpyUbk8O2R`, Node 26.x, região `iad1`. O conector consegue ler projeto e deploys, mas não criar projeto.
@@ -102,6 +106,9 @@ Atualização: 06/12/2026. Status: Fase 3 (painel admin) com o aceite cumprido n
 
 ## Tentativas e lições
 
+- 08/12/2026: cinco agentes Opus em paralelo esgotaram a janela de 5 h do plano em cerca de uma hora, ainda na fase de leitura (cada um relê docs e migrations), e pararam todos juntos, com o líder. Retomados pelo SendMessage, com o contexto. Lição: paralelismo só antecipa o corte, o consumo total é o mesmo; pedir commit a cada fatia verde para não perder trabalho no corte.
+- 08/12/2026: na máquina de nuvem, o E2E com login não roda: o host do Turnstile foi liberado no ambiente novo `englishflix`, mas a verificação do CAPTCHA é feita pelo container do Auth local, que não passa pelo proxy da sessão (o repasse do proxy para o container foi recusado pelas permissões). Sem login (home, CSP, 404 do admin) roda. O E2E com login fica para o CI da PR.
+- 08/12/2026: na máquina de nuvem, o `dockerd` sobe à mão e o `supabase start` baixa as imagens (a do realtime falhou no primeiro espelho e passou no segundo). Depois de uma reinicialização, as imagens ficam em cache, mas o daemon e o Supabase precisam subir de novo. O push exige ok explícito do autor (regra do RULES, aplicada também pelas permissões).
 - 27/11/2026: `npx` e `npm install` lentos nesta máquina. Dois processos npm ao mesmo tempo (download do Ruflo + `create-next-app`) travaram; a sessão caiu com o scaffold sem `node_modules`. Lição: rodar um processo npm por vez, em segundo plano.
 - 27/11/2026: o primeiro `npm install` (358 pacotes) levou 31 minutos. Juntar dependências num único install.
 - 27/11/2026: o `create-next-app` 16.4.6 com `--yes` liga `cacheComponents` e `partialPrefetching` por padrão e usa `@tailwindcss/turbopack` em vez de PostCSS.

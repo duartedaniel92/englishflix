@@ -6,7 +6,7 @@ Decisões do plano da Fase 4 (TASKS.md), tomadas pelas recomendações, com o "f
 
 ## Erros
 
-Toda função lança exceção com um código em inglês na mensagem; o app traduz para `{ code, message }` em PT-BR (`lib/student-errors.ts`). Códigos novos: `placement_done`, `placement_unavailable`, `flashcard_unavailable`, `invalid_grade`, `certificate_not_eligible`. Os antigos estão no ARCHITECTURE.
+Toda função lança exceção com um código em inglês na mensagem; o app traduz para `{ code, message }` em PT-BR (`lib/student-errors.ts`). Códigos novos: `placement_done`, `placement_unavailable`, `flashcard_unavailable`, `invalid_grade`, `certificate_not_eligible`, `attempt_not_found`. Os antigos estão no ARCHITECTURE.
 
 ## Banco
 
@@ -33,6 +33,8 @@ Toda função lança exceção com um código em inglês na mensagem; o app trad
 - `start_placement()` → mesmo formato do `start_exam` (`{ attempt_id, expires_at, answers, questions[] }`), `kind = 'placement'`, até 6 questões por nível com questões válidas, 40 min, retoma a aberta. Erros: `placement_done` (já fez ou recusou), `placement_unavailable`, `exam_in_progress`.
 - `submit_placement(p_attempt_id uuid, p_answers jsonb)` → `{ attempt_id, score, level_id, level_code, season_id, results: [{question_id, correct}] }`. Passa no nível com ≥ 70% das questões dele; o resultado é o primeiro nível não passado (todos passados: o último). Temporadas publicadas dos níveis abaixo ficam `completed` (`source = placement`); a primeira publicada do nível do resultado em diante fica `unlocked`; sem conteúdo lá, a última publicada fica `unlocked`. Grava `placement_done` e `current_level_id`. Rascunho: `exam_attempts.answers`, como na prova.
 - `start_track()` passa a gravar `placement_done = true` (recusar o nivelamento é definitivo).
+- `exam_review(p_attempt_id uuid)` → `{ attempt_id, kind, season_id, score, passed, submitted_at, questions: [{ id, type, prompt, options, media_video_id, media_start_s, media_end_s, answer, correct }] }`, `security definer`: só a tentativa enviada do próprio aluno (prova ou nivelamento), na ordem do sorteio, com a resposta dele e se acertou; nunca a resposta certa. Serve à revisão dos erros numa visita posterior (o aluno não lê `exam_questions`). Erro: `attempt_not_found`.
+- Tentativa vencida: `submit_placement` trata o atraso como o `submit_exam` (aceita o envio até 2 min depois do prazo; depois, corrige o rascunho salvo). Uma tentativa aberta, vencida ou não, bloqueia começar outra (`exam_in_progress`); o app a fecha enviando o rascunho antes de oferecer uma nova.
 - Rascunho da prova: o app grava `exam_attempts.answers` direto (RLS da Fase 1).
 
 ### Fase 8 — engajamento (migration `20261208120300_engagement_week.sql`)
@@ -53,7 +55,7 @@ Toda função lança exceção com um código em inglês na mensagem; o app trad
 | `/episodios/[id]` | 5, 6 | Player facade (`youtube-nocookie.com`), posição salva a cada ~10 s e ao pausar, retomada; abas Tarefas (quiz, shadowing), Vocabulário, Escrita; denunciar vídeo |
 | `/flashcards` | 6 | Revisão com as 4 notas |
 | `/nivelamento` | 7 | Começar, responder (rascunho salvo, timer), enviar com confirmação, resultado; ou recusar e começar do B1 |
-| `/temporadas/[id]/prova` | 7 | Começar ou retomar, timer, rascunho, confirmação, resultado e revisão dos erros, espera |
+| `/temporadas/[id]/prova` | 7 | Começar ou retomar, timer, rascunho, confirmação, resultado e revisão dos erros (também depois de recarregar, por `exam_review`), espera; fecha a tentativa vencida antes de oferecer outra |
 | `/perfil` | 8 | Streak, meta da semana, XP, medalhas, certificados (emitir e baixar o PDF), conta |
 | `/certificados/[code]/pdf` | 8 | PDF do certificado (só o dono) |
 | `/certificado/[code]` | 8 | Verificação pública |

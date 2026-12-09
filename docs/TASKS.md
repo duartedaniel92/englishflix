@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0, 1 e 2 concluídas; Fase 3 com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) e revisada (F3.12), com o CI verde; falta o merge. Plano da Fase 4 em rascunho, à espera do ok do autor. Atualização: 06/12/2026.
+Status: Fases 0 a 3 concluídas ([PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada em 06/12, CI da `main` verde). Fases 4 a 9 em andamento desde 08/12, na branch `claude/amazing-franklin-eo644q`, por agentes em paralelo sobre o contrato de [CONTRATOS.md](CONTRATOS.md). Atualização: 09/12/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -11,13 +11,13 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
 | 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Concluída em 29/11: PRs [#5](https://github.com/duartedaniel92/englishflix/pull/5) e [#6](https://github.com/duartedaniel92/englishflix/pull/6) mescladas e aplicadas em São Paulo; advisors sem ERROR; regras provadas também no banco remoto |
 | 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Concluída em 30/11: [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) mesclada (`719835c`), CI da `main` verde e o `deploy-banco` aplicou a `exam_xp`; cadastro real no preview (F2.8) |
-| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Aceite cumprido em 01/12 no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) (rascunho, `9a88b7a`). Faltam a revisão, o merge e a F3.11 |
-| 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
-| 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | A fazer |
-| 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | A fazer |
-| 7 | Provas e desbloqueio: nivelamento, prova, espera, liberação | Aluno não lê gabarito nem pula temporada (testado) | A fazer |
-| 8 | Engajamento: streak, meta, XP, medalhas, certificado PDF | Certificado verificável por código | A fazer |
-| 9 | Endurecimento e lançamento: segurança, a11y, Web Vitals, backups, privacidade | Go/no-go documentado | A fazer |
+| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Concluída: [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada em 06/12 (`d844ecd`), CI da `main` verde. Pendente do autor: F3.11 (episódio real pelo painel) |
+| 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | Em andamento (08/12) |
+| 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | Em andamento (08/12) |
+| 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | Em andamento (08/12) |
+| 7 | Provas e desbloqueio: nivelamento, prova, espera, liberação | Aluno não lê gabarito nem pula temporada (testado) | Em andamento (08/12) |
+| 8 | Engajamento: streak, meta, XP, medalhas, certificado PDF | Certificado verificável por código | Em andamento (08/12) |
+| 9 | Endurecimento e lançamento: segurança, a11y, Web Vitals, backups, privacidade | Go/no-go documentado | Em andamento (08/12) |
 
 ## Fase 0 — tarefas
 
@@ -82,9 +82,9 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 | F3.11 | `YOUTUBE_API_KEY` na Vercel | P | autor | Em andamento | Episódio real cadastrado pelo painel. 01/12: chave cadastrada na Vercel pelo autor. O episódio real fica para depois do merge: o banco de dev só recebe a migration `admin` pelo `deploy-banco`, e sem ela a página da temporada não abre no painel. Esse cadastro também é a primeira prova real da chave no cabeçalho `X-Goog-Api-Key` (F3.12) |
 | F3.12 | Revisão antes do merge (correção e segurança) e correções | M | F3.10 | Concluída | CI da PR #8 verde em `b5359c8`: 124 testes do Vitest (59 unitários e 65 de banco) e E2E com 5 de 5, incluindo o painel com os passos novos (salvar o episódio duas vezes e corrigir uma listening depois do erro). 03 e 04/12: duas revisões só de leitura, em agentes separados. Corrigido: o `<select>` e o tipo da questão voltavam ao valor da montagem depois de salvar (um segundo salvamento devolvia o episódio a rascunho), com passos novos no E2E; o gatilho passa a liberar a temporada publicada que muda de lugar; `admin_exam_bank` confere o admin; denúncias abertas antigas sumiam atrás das fechadas; a guarda de apagar questão descontava questão inválida; checklist só conta pergunta com gabarito; limites de tamanho; mensagem do trecho do listening (o Zod ignorava a chave `error` no `addIssue`); YouTube com timeout, chave no cabeçalho, link sem `https://` e URL simulada só local. Testes de banco vermelhos antes da migration (2 de 8 no `admin.test.ts`) e verdes depois (65 de 65); unitários com os casos novos. Os passos novos do E2E só rodam no CI |
 
-## Fase 4 — plano em rascunho (aguarda o ok do autor)
+## Fase 4 — plano aprovado
 
-Rascunhado em 02/12 por um agente só de leitura; as afirmações sobre o esquema foram conferidas nas migrations. Branch nova a partir da `main`, depois do merge da PR #8.
+Rascunhado em 02/12 por um agente só de leitura. Aprovado em 08/12 com as recomendações das 9 perguntas abaixo: o autor pediu para continuar e finalizar a aplicação com agentes. Os nomes e formatos combinados entre banco e telas estão em [CONTRATOS.md](CONTRATOS.md); onde ele diverge deste rascunho (por exemplo, listas pela view `season_cards` em vez de uma função por lista), vale o contrato.
 
 - **Escopo:**
   - Home logada com fileiras (Continuar assistindo, Recomendado para o seu nível, Em destaque, Lançamentos, Mais populares, Minha lista e uma por categoria).
@@ -110,17 +110,39 @@ Rascunhado em 02/12 por um agente só de leitura; as afirmações sobre o esquem
 
 | ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
 | --- | --- | --- | --- | --- | --- |
-| F4.1 | Banco das listas, teste primeiro (view, 5 funções, índice, guardas) | G | — | A fazer | Rascunho fora de toda lista; lançamento de 29 dias entra e de 31 não; populares por aluno distinto em 30 dias, sem expor contagem nem estado de outro aluno; continuar e minha lista só do dono; 3 casos do recomendado. Job `banco` sem ERROR |
-| F4.2 | Busca no banco, teste primeiro (`pg_trgm`, `search_seasons`) | M | F4.1 | A fazer | Acha com e sem acento, por canal, categoria e erro de digitação; rascunho fora |
-| F4.3 | Capa só de `i.ytimg.com` no painel | P | — | A fazer | Unitário recusa outro domínio; CSP sem mudança |
-| F4.4 | Contratos do app: tipos, leituras com zod, regras puras, ações `startTrack` e `toggleMyList`, card e fileira | M | F4.1 (contrato) | A fazer | Unitários vermelhos antes (elegibilidade igual à do `start_exam`, espera, temporada bloqueada aponta a anterior) |
-| F4.5 | Home com as fileiras | M | F4.4 | A fazer | Em 360 px: ordem, vazias somem, estados vazio e de erro; E2E da conta e do admin verdes |
-| F4.6 | Busca e navegação por nível e categoria | M | F4.4 | A fazer | Formulário GET sem JavaScript; parâmetro inválido nunca vira erro |
-| F4.7 | Detalhe da temporada e Minha lista otimista | G | F4.4 | A fazer | Rascunho e id inválido dão 404; o botão volta com aviso se o servidor recusar |
-| F4.8 | E2E do aceite: as listas do material original e o Recomendado | M | F4.1 a F4.7 | A fazer | Verde no CI a 360 px |
+| F4.1 | Banco das listas, teste primeiro (view, 5 funções, índice, guardas) | G | — | Em andamento | Rascunho fora de toda lista; lançamento de 29 dias entra e de 31 não; populares por aluno distinto em 30 dias, sem expor contagem nem estado de outro aluno; continuar e minha lista só do dono; 3 casos do recomendado. Job `banco` sem ERROR |
+| F4.2 | Busca no banco, teste primeiro (`pg_trgm`, `search_seasons`) | M | F4.1 | Em andamento | Acha com e sem acento, por canal, categoria e erro de digitação; rascunho fora |
+| F4.3 | Capa só de `i.ytimg.com` no painel | P | — | Em andamento (commit na branch do agente do catálogo) | Unitário recusa outro domínio; CSP sem mudança |
+| F4.4 | Contratos do app: tipos, leituras com zod, regras puras, ações `startTrack` e `toggleMyList`, card e fileira | M | F4.1 (contrato) | Em andamento | Unitários vermelhos antes (elegibilidade igual à do `start_exam`, espera, temporada bloqueada aponta a anterior) |
+| F4.5 | Home com as fileiras | M | F4.4 | Em andamento | Em 360 px: ordem, vazias somem, estados vazio e de erro; E2E da conta e do admin verdes |
+| F4.6 | Busca e navegação por nível e categoria | M | F4.4 | Em andamento | Formulário GET sem JavaScript; parâmetro inválido nunca vira erro |
+| F4.7 | Detalhe da temporada e Minha lista otimista | G | F4.4 | Em andamento | Rascunho e id inválido dão 404; o botão volta com aviso se o servidor recusar |
+| F4.8 | E2E do aceite: as listas do material original e o Recomendado | M | F4.1 a F4.7 | Em andamento | Verde no CI a 360 px |
 | F4.9 | Fechamento: docs, PR, merge, `deploy-banco`, tipos gerados de novo, advisors | P | F4.1 a F4.8 + autor | A fazer | CI verde na PR e na `main`; advisors sem ERROR |
 
-Em paralelo, por agentes com arquivos próprios: F4.2, F4.3 e F4.4 depois da F4.1; F4.5 a F4.8 juntas, com os nomes combinados antes. Os testes rodam um por vez nesta máquina.
+Em paralelo, por agentes com arquivos próprios, cada um no seu worktree: o do banco (F4.1, F4.2 e o banco das Fases 6 a 8) e o do catálogo (F4.3 a F4.8). A F4.9 fica com o líder.
+
+## Fases 5 a 9 — plano (08/12)
+
+Mesmo modelo: contrato em [CONTRATOS.md](CONTRATOS.md), um agente por área com arquivos próprios, o líder integra, revisa e roda as verificações. O E2E com login não roda na máquina de nuvem (o Auth local não consegue validar o Turnstile) e fica para o CI da PR.
+
+| ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
+| --- | --- | --- | --- | --- | --- |
+| F5.1 | Player facade (`youtube-nocookie.com`), posição salva a cada ~10 s e ao pausar, fila no `localStorage` contra falha de rede, retomada; CSP do iframe | G | F4.1 | Em andamento | E2E: posição salva no "aparelho A" aparece como "Continuar de m:ss" no "aparelho B" |
+| F5.2 | Denúncia de vídeo pelo aluno, com rate limit | P | F5.1 | Em andamento | Uma aberta por aluno e episódio (índice do banco) |
+| F6.1 | Banco: `due_flashcards` e `review_flashcard` (SM-2), teste primeiro | M | — | Em andamento | Intervalos 1, 6 e × facilidade; facilidade ≥ 1,3; XP uma vez por carta por dia |
+| F6.2 | Abas do episódio: quiz, shadowing guiado, vocabulário, escrita com checklist (rate limit) | G | F5.1 | Em andamento | E2E: episódio só conclui depois do quiz |
+| F6.3 | Revisão de flashcards | M | F6.1 | Em andamento | E2E: uma carta revisada |
+| F7.1 | Banco: `exam_status`, `start_placement`, `submit_placement`, guarda das funções do aluno por lista explícita, teste primeiro | G | — | Em andamento | Aluno não lê gabarito nem pula temporada por nenhuma rota (testes de banco) |
+| F7.2 | Prova: timer, rascunho, confirmação, resultado com revisão dos erros, espera (rate limit) | G | F7.1 | Em andamento | E2E: reprova, espera, passa e libera a próxima |
+| F7.3 | Nivelamento e "Começar pelo B1" | M | F7.1 | Em andamento | E2E no CI |
+| F8.1 | Banco: `study_days`, `my_week`, medalha ao publicar, `issue_certificate`, `verify_certificate` (só `service_role`) | M | — | Em andamento | Testes de banco; visitante segue sem acesso a nenhuma função |
+| F8.2 | Perfil com streak, meta da semana, XP, medalhas e certificados; PDF (`pdf-lib`); verificação pública por código | G | F8.1 | Em andamento | E2E: certificado emitido, PDF baixado, código válido para visitante |
+| F9.1 | PWA (manifest, service worker sem cache de página logada, página offline) | M | — | Em andamento | Manifest servido; SW só em produção |
+| F9.2 | Cron diário: revalida os vídeos (lotes de 50) e mantém o Supabase acordado | M | — | Em andamento | Unitários da classificação; 401 sem o segredo |
+| F9.3 | Backup semanal criptografado (`pg_dump` + `gpg`) no GitHub Actions | P | — | Em andamento | Segredo `BACKUP_PASSPHRASE` cadastrado pelo autor; restauração documentada |
+| F9.4 | Revisão de segurança, a11y (axe), go/no-go documentado | M | tudo | A fazer | Go/no-go em `docs/GO_NO_GO.md` |
+| F9.5 | Lighthouse no preview, SMTP próprio, segredos de produção, banco de questões real | P | autor | A fazer | Depende do autor |
 
 ## Bloqueios
 
