@@ -71,8 +71,8 @@ describe("guardas gerais", () => {
         order by 1`,
     );
 
-    // As duas do RLS, as do painel (conferem o papel de admin por dentro), as do aluno e as listas do
-    // catálogo. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
+    // As duas do RLS, as do painel (conferem o papel de admin por dentro), as do aluno, as listas do
+    // catálogo e a busca. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
     expect(rows.map((row) => row.name)).toEqual([
       "private.can_study",
       "private.is_admin",
@@ -87,6 +87,7 @@ describe("guardas gerais", () => {
       "public.popular_seasons",
       "public.recommended_seasons",
       "public.record_progress",
+      "public.search_seasons",
       "public.start_exam",
       "public.start_track",
       "public.submit_exam",
