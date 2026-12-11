@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { Thumbnail } from "@/components/thumbnail";
 import { SEASON_STATE_LABELS, type SeasonCardData } from "@/lib/catalog-rules";
 
 /** Títulos fixos das fileiras da home, na ordem do plano; depois deles, uma fileira por categoria, com o nome dela. */
@@ -21,12 +21,7 @@ export function SeasonCard({ season }: { season: SeasonCardData }) {
       href={`/temporadas/${season.id}`}
       className="grid gap-1.5 rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
-      {season.cover ? (
-        // Decorativa: o título já está no texto do link, e o leitor de tela o leria duas vezes.
-        <Image src={season.cover} alt="" width={320} height={180} unoptimized className="aspect-video w-full rounded-md object-cover" />
-      ) : (
-        <div className="aspect-video w-full rounded-md bg-muted" />
-      )}
+      <Thumbnail src={season.cover} />
       <span className="line-clamp-2 text-sm font-medium">{season.title}</span>
       <span className="text-xs opacity-70">
         {season.level_code}
