@@ -1,6 +1,6 @@
 # ARCHITECTURE — EnglishFlix
 
-Status: Fase 3 (painel admin). Atualização: 01/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
+Status: Fase 4 (catálogo do aluno), na branch `feat/fase-4-catalogo`. Atualização: 10/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
 
 Decisões registradas em [`adr/`](adr/). Fonte da especificação: [PROMPT_MESTRE.md](PROMPT_MESTRE.md) §2, §5, §6 e §8.
 
@@ -67,6 +67,9 @@ Funções do aluno (RPC no schema `public`; `SECURITY DEFINER` com `search_path`
 | `submit_quiz(episode, answers)` | Corrige, guarda a melhor nota e devolve a opção certa (é prática) |
 | `start_exam(season)` | Sorteia as questões (só as de gabarito válido para o tipo) e as entrega sem a resposta, ou retoma a tentativa aberta da temporada |
 | `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada, libera a seguinte e rende XP (a reprovada não rende). Devolve só se acertou cada questão |
+| `launch_seasons()`, `continue_watching()`, `recommended_seasons()`, `my_list_seasons()` | Fileiras da home, já na ordem (`security invoker`: o RLS vale) |
+| `popular_seasons()` | Temporadas com mais alunos distintos ativos em 30 dias. Devolve só os cards, na ordem, sem a contagem |
+| `search_seasons(termo)` | Busca pelo radical, em português e em inglês, e por semelhança, para o erro de digitação |
 | `export_my_data()` | JSON com os dados do aluno (`security invoker`: o RLS vale) |
 | `delete_my_account()` | Apaga o usuário; os dados vão em cascata e as denúncias ficam anônimas |
 
@@ -74,11 +77,21 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 
 **Erros das funções:** exceção com um código em inglês na mensagem: `not_authenticated`, `track_unavailable`, `episode_unavailable`, `quiz_unavailable`, `season_locked`, `exam_in_progress`, `exam_cooldown`, `exam_not_eligible`, `exam_unavailable`, `attempt_not_open`. O app traduz para o contrato único `{ code, message }`, em PT-BR e sem vazar detalhe interno. Uma tentativa vencida bloqueia a próxima (`exam_in_progress`) até o app enviá-la com `submit_exam`, que corrige o rascunho salvo a tempo.
 
-**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 6 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
+**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 8 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`, `popular_seasons` e `search_seasons`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto ou, nas duas do catálogo, leem o que ele não lê direto (o progresso dos outros, só para contar) e usam funções que ele não chama. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
 
-Listas paginadas por cursor (Fase 4).
+As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. Paginar por cursor quando uma delas passar disso (marcado com `shortcut:` no código).
 
-## Painel admin (implementado no código, Fase 3)
+## Catálogo do aluno (implementado no código, Fase 4)
+
+- **Banco:** a view `season_cards` (`security_invoker`) dá uma linha por temporada publicada, com a capa, o nível, as categorias e o estado de quem consulta. Ela filtra a publicada e o próprio aluno por conta própria, porque o admin lê rascunhos pelo RLS e as funções `SECURITY DEFINER` leem a view sem ele. As fileiras e a busca devolvem linhas dessa view.
+- **Leituras:** `lib/catalog-data.ts` valida as linhas com zod. A home faz 8 leituras: o perfil e, em paralelo, o catálogo publicado, as categorias e as cinco listas. Do catálogo saem as fileiras de destaque e de categoria, os filtros da busca e se o aluno já começou. Com centenas de temporadas, passar para uma consulta por fileira.
+- **Regras:** `lib/catalog-rules.ts`, sem Supabase. Onde a regra já existe numa função SQL (elegibilidade, espera, trilha), a conta é a mesma; o banco confere de novo quando o aluno age.
+- **Páginas e streaming:** a home e o progresso da temporada chegam depois do cabeçalho, com Suspense. O detalhe não tem `loading.tsx`, porque a resposta começaria com 200 e o 404 se perderia. A `/busca` não usa Suspense: é um formulário GET que funciona sem JavaScript, e o conteúdo que chega depois de um esqueleto depende dele.
+- **Ações:** `startTrack` e `toggleMyList` (`app/actions/catalog.ts`) conferem a sessão e os argumentos e devolvem só uma mensagem em PT-BR. A Minha lista é otimista: muda na hora e volta, dizendo por quê, se o servidor recusar ou a rede cair.
+- **Imagens:** só de `i.ytimg.com` (o painel recusa outra capa), sempre pelo `components/thumbnail.tsx`. Ele tira o estilo embutido que o `next/image` escreve e a CSP barra.
+- **Links:** os que levam a uma temporada não fazem prefetch. Ele rodaria o `generateMetadata`, com 3 leituras no banco por card à vista, só para trazer o título.
+
+## Painel admin (implementado, Fase 3)
 
 - **Acesso:** `requireAdmin()` (`lib/auth.ts`) lê o papel do `app_metadata` do JWT e responde 404 a quem não é admin. Roda no layout de `/admin` e de novo em cada página e Server Action (o layout não roda a cada navegação, e a ação é um POST que qualquer um pode mandar). O RLS barra a escrita de novo no banco.
 - **Escrita:** Server Actions em `app/admin/actions.ts`. Cada uma valida com zod (`lib/admin-rules.ts`, com os mesmos limites dos checks das tabelas), confere o UUID dos argumentos e devolve só mensagem, erros por campo e o que foi digitado. O erro do PostgREST vira PT-BR pela restrição (`adminErrorMessage`). A auditoria fica com o gatilho do banco.

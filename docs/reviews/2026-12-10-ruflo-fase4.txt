@@ -1,0 +1,339 @@
+##### type=security path=app
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 29    |
+| Files with Issues: 0 |
+| Total Issues: 0      |
++----------------------+
+
+[OK] No common security patterns detected
+##### type=security path=components
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 8     |
+| Files with Issues: 0 |
+| Total Issues: 0      |
++----------------------+
+
+[OK] No common security patterns detected
+##### type=security path=lib
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 21    |
+| Files with Issues: 2 |
+| Total Issues: 2      |
++----------------------+
+
+Security Concerns
+------------------------------------------------------------
++----------------+--------+
+| File           | Issues |
++----------------+--------+
+| admin-rules.ts | exec() |
+| youtube.ts     | exec() |
++----------------+--------+
+##### type=security path=e2e
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 6     |
+| Files with Issues: 1 |
+| Total Issues: 1      |
++----------------------+
+
+Security Concerns
+------------------------------------------------------------
++---------------+--------+
+| File          | Issues |
++---------------+--------+
+| conta.spec.ts | exec() |
++---------------+--------+
+##### type=security path=scripts
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 1     |
+| Files with Issues: 0 |
+| Total Issues: 0      |
++----------------------+
+
+[OK] No common security patterns detected
+##### type=security path=supabase/tests
+
+Code Analysis
+--------------------------------------------------
++-- Security Summary --+
+| Files Scanned: 16    |
+| Files with Issues: 3 |
+| Total Issues: 3      |
++----------------------+
+
+Security Concerns
+------------------------------------------------------------
++-----------------------+--------+
+| File                  | Issues |
++-----------------------+--------+
+| catalog-lists.test.ts | exec() |
+| fixtures.ts           | exec() |
+| harness.ts            | exec() |
++-----------------------+--------+
+##### type=quality path=app
+
+Code Analysis
+--------------------------------------------------
++--- Quality Summary ---+
+| Files: 29             |
+| Lines of Code: 1.759  |
+| Avg File Size: 61 LOC |
+| TODO/FIXME: 1         |
+| Functions: 74         |
+| Imports: 130          |
++-----------------------+
+
+Largest Files
+------------------------------------------------------------
++--------------------------------+-----+-----+-------+
+| File                           | LOC | Fns | TODOs |
++--------------------------------+-----+-----+-------+
+| admin\actions.ts               | 322 |  25 |     0 |
+| admin\episodios\[id]\page.tsx  | 201 |   3 |     0 |
+| admin\temporadas\[id]\page.tsx | 163 |   2 |     0 |
+| actions\auth.ts                |  99 |  10 |     0 |
+| admin\catalogo\page.tsx        |  99 |   3 |     0 |
+| admin\denuncias\page.tsx       |  90 |   2 |     0 |
+| page.tsx                       |  90 |   2 |     0 |
+| busca\page.tsx                 |  81 |   1 |     0 |
+| temporadas\[id]\page.tsx       |  68 |   5 |     0 |
+| admin\temporadas\page.tsx      |  58 |   1 |     0 |
++--------------------------------+-----+-----+-------+
+
+##### type=quality path=components
+
+Code Analysis
+--------------------------------------------------
++--- Quality Summary ---+
+| Files: 8              |
+| Lines of Code: 753    |
+| Avg File Size: 94 LOC |
+| TODO/FIXME: 1         |
+| Functions: 32         |
+| Imports: 29           |
++-----------------------+
+
+Largest Files
+------------------------------------------------------------
++------------------------+-----+-----+-------+
+| File                   | LOC | Fns | TODOs |
++------------------------+-----+-----+-------+
+| admin-forms.tsx        | 231 |   8 |     0 |
+| auth-forms.tsx         | 214 |  10 |     0 |
+| season-progress.tsx    | 105 |   4 |     0 |
+| catalog.tsx            |  83 |   4 |     0 |
+| my-list-button.tsx     |  42 |   2 |     0 |
+| exam-question-list.tsx |  40 |   2 |     0 |
+| start-track-button.tsx |  22 |   1 |     0 |
+| thumbnail.tsx          |  16 |   1 |     1 |
++------------------------+-----+-----+-------+
+
+##### type=quality path=lib
+
+Code Analysis
+--------------------------------------------------
++--- Quality Summary ----+
+| Files: 21              |
+| Lines of Code: 2.816   |
+| Avg File Size: 134 LOC |
+| TODO/FIXME: 0          |
+| Functions: 56          |
+| Imports: 42            |
++------------------------+
+
+Largest Files
+------------------------------------------------------------
++-----------------------+------+-----+-------+
+| File                  |  LOC | Fns | TODOs |
++-----------------------+------+-----+-------+
+| database.types.ts     | 1262 |   0 |     0 |
+| admin-rules.ts        |  297 |  14 |     0 |
+| admin-rules.test.ts   |  246 |   2 |     0 |
+| catalog-rules.test.ts |  172 |   2 |     0 |
+| youtube.test.ts       |  168 |   2 |     0 |
+| catalog-rules.ts      |  116 |   8 |     0 |
+| youtube.ts            |  113 |   3 |     0 |
+| catalog-data.ts       |   95 |   8 |     0 |
+| env.test.ts           |   65 |   2 |     0 |
+| env.ts                |   51 |   4 |     0 |
++-----------------------+------+-----+-------+
+##### type=quality path=e2e
+
+Code Analysis
+--------------------------------------------------
++--- Quality Summary ---+
+| Files: 6              |
+| Lines of Code: 519    |
+| Avg File Size: 87 LOC |
+| TODO/FIXME: 0         |
+| Functions: 16         |
+| Imports: 14           |
++-----------------------+
+
+Largest Files
+------------------------------------------------------------
++------------------+-----+-----+-------+
+| File             | LOC | Fns | TODOs |
++------------------+-----+-----+-------+
+| catalogo.spec.ts | 180 |   6 |     0 |
+| admin.spec.ts    | 163 |   1 |     0 |
+| conta.spec.ts    |  77 |   1 |     0 |
+| helpers.ts       |  60 |   7 |     0 |
+| youtube-fake.mjs |  30 |   1 |     0 |
+| home.spec.ts     |   9 |   0 |     0 |
++------------------+-----+-----+-------+
+##### type=quality path=scripts
+
+Code Analysis
+--------------------------------------------------
++-- Quality Summary ---+
+| Files: 1             |
+| Lines of Code: 8     |
+| Avg File Size: 8 LOC |
+| TODO/FIXME: 0        |
+| Functions: 0         |
+| Imports: 2           |
++----------------------+
+
+Largest Files
+------------------------------------------------------------
++------------+-----+-----+-------+
+| File       | LOC | Fns | TODOs |
++------------+-----+-----+-------+
+| vitest.mjs |   8 |   0 |     0 |
++------------+-----+-----+-------+
+##### type=quality path=supabase/tests
+
+Code Analysis
+--------------------------------------------------
++--- Quality Summary ----+
+| Files: 16              |
+| Lines of Code: 1.741   |
+| Avg File Size: 109 LOC |
+| TODO/FIXME: 3          |
+| Functions: 46          |
+| Imports: 59            |
++------------------------+
+
+Largest Files
+------------------------------------------------------------
++-----------------------+-----+-----+-------+
+| File                  | LOC | Fns | TODOs |
++-----------------------+-----+-----+-------+
+| catalog-lists.test.ts | 263 |   6 |     0 |
+| exam.test.ts          | 245 |   5 |     0 |
+| admin.test.ts         | 178 |   9 |     0 |
+| student.test.ts       | 167 |   4 |     0 |
+| base.test.ts          | 136 |   0 |     0 |
+| search.test.ts        | 131 |   4 |     0 |
+| progress.test.ts      | 120 |   3 |     0 |
+| assessment.test.ts    | 105 |   1 |     0 |
+| catalog.test.ts       | 102 |   0 |     3 |
+| harness.ts            |  82 |   6 |     0 |
++-----------------------+-----+-----+-------+
+
+##### type=complexity path=app
+
+Code Analysis
+--------------------------------------------------
++----------------- Complexity Summary ------------------+
+| Files: 29                                             |
+| Total Functions: 74                                   |
+| Avg Functions/File: 2.6                               |
+| Deepest Nesting: 5 levels (admin\temporadas\page.tsx) |
+| Longest File: 322 LOC (admin\actions.ts)              |
++-------------------------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
+##### type=complexity path=components
+
+Code Analysis
+--------------------------------------------------
++-------------- Complexity Summary ---------------+
+| Files: 8                                        |
+| Total Functions: 32                             |
+| Avg Functions/File: 4.0                         |
+| Deepest Nesting: 4 levels (season-progress.tsx) |
+| Longest File: 231 LOC (admin-forms.tsx)         |
++-------------------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
+##### type=complexity path=lib
+
+Code Analysis
+--------------------------------------------------
++------------ Complexity Summary -------------+
+| Files: 21                                   |
+| Total Functions: 56                         |
+| Avg Functions/File: 2.7                     |
+| Deepest Nesting: 5 levels (youtube.test.ts) |
+| Longest File: 1262 LOC (database.types.ts)  |
++---------------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
+##### type=complexity path=e2e
+
+Code Analysis
+--------------------------------------------------
++------------- Complexity Summary -------------+
+| Files: 6                                     |
+| Total Functions: 16                          |
+| Avg Functions/File: 2.7                      |
+| Deepest Nesting: 3 levels (catalogo.spec.ts) |
+| Longest File: 180 LOC (catalogo.spec.ts)     |
++----------------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
+##### type=complexity path=scripts
+
+Code Analysis
+--------------------------------------------------
++---------- Complexity Summary ----------+
+| Files: 1                               |
+| Total Functions: 0                     |
+| Avg Functions/File: 0.0                |
+| Deepest Nesting: 1 levels (vitest.mjs) |
+| Longest File: 8 LOC (vitest.mjs)       |
++----------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
+##### type=complexity path=supabase/tests
+
+Code Analysis
+--------------------------------------------------
++------------- Complexity Summary --------------+
+| Files: 16                                     |
+| Total Functions: 46                           |
+| Avg Functions/File: 2.9                       |
+| Deepest Nesting: 4 levels (search.test.ts)    |
+| Longest File: 263 LOC (catalog-lists.test.ts) |
++-----------------------------------------------+
+
+High Complexity Files (nesting > 5)
+------------------------------------------------------------
+[OK] No files with excessive nesting detected
