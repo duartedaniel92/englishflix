@@ -1,6 +1,6 @@
 # ARCHITECTURE — EnglishFlix
 
-Status: Fase 4 (catálogo do aluno), na branch `feat/fase-4-catalogo`. Atualização: 10/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
+Status: Fase 4 (catálogo do aluno). Atualização: 10/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
 
 Decisões registradas em [`adr/`](adr/). Fonte da especificação: [PROMPT_MESTRE.md](PROMPT_MESTRE.md) §2, §5, §6 e §8.
 
@@ -81,7 +81,7 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 
 As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. Paginar por cursor quando uma delas passar disso (marcado com `shortcut:` no código).
 
-## Catálogo do aluno (implementado no código, Fase 4)
+## Catálogo do aluno (implementado, Fase 4)
 
 - **Banco:** a view `season_cards` (`security_invoker`) dá uma linha por temporada publicada, com a capa, o nível, as categorias e o estado de quem consulta. Ela filtra a publicada e o próprio aluno por conta própria, porque o admin lê rascunhos pelo RLS e as funções `SECURITY DEFINER` leem a view sem ele. As fileiras e a busca devolvem linhas dessa view.
 - **Leituras:** `lib/catalog-data.ts` valida as linhas com zod. A home faz 8 leituras: o perfil e, em paralelo, o catálogo publicado, as categorias e as cinco listas. Do catálogo saem as fileiras de destaque e de categoria, os filtros da busca e se o aluno já começou. Com centenas de temporadas, passar para uma consulta por fileira.
