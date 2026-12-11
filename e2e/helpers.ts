@@ -14,7 +14,21 @@ export async function captchaReady(page: Page) {
   await expect(page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 30_000 });
 }
 
+/** A página rola para o lado? No celular, só as fileiras podem rolar, e por dentro delas. */
+export async function scrollsSideways(page: Page) {
+  // Logo depois de enviar um formulário, o HTML já chegou e o CSS ainda não: a medida seria da página sem estilo.
+  await page.waitForLoadState();
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+}
+
+/** Supabase com a chave de serviço, que não passa pelo RLS: só para montar o cenário do teste. */
+export const serviceApi = () =>
+  createClient<Database>(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
 export interface Account {
+  id: string;
   name: string;
   email: string;
   password: string;
@@ -27,10 +41,7 @@ export interface Account {
  */
 export async function createAccount(name: string, role?: "admin"): Promise<Account> {
   const account = { name, email: `${name.toLowerCase()}-${Date.now()}@example.com`, password: `Aa1-${randomUUID()}` };
-  const supabase = createClient<Database>(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { error } = await supabase.auth.admin.createUser({
+  const { data, error } = await serviceApi().auth.admin.createUser({
     email: account.email,
     password: account.password,
     email_confirm: true,
@@ -38,7 +49,7 @@ export async function createAccount(name: string, role?: "admin"): Promise<Accou
     app_metadata: role ? { role } : {},
   });
   if (error) throw error;
-  return account;
+  return { ...account, id: data.user.id };
 }
 
 export async function signIn(page: Page, account: Account) {
