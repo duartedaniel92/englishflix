@@ -31,6 +31,26 @@ describe("guardas gerais", () => {
     }
   });
 
+  it("toda view do schema public roda com as permissões de quem consulta, e o visitante não lê nenhuma", async () => {
+    const db = await database();
+    // Sem security_invoker, a view roda como o dono e passa por cima do RLS (o advisor 0010 do Supabase é ERROR).
+    const { rows } = await db.query<{ name: string; invoker: boolean }>(
+      `select c.relname as name,
+              coalesce((select o.option_value::boolean from pg_options_to_table(c.reloptions) o
+                         where o.option_name = 'security_invoker'), false) as invoker
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'v'`,
+    );
+
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((view) => !view.invoker)).toEqual([]);
+    for (const { name } of rows) {
+      await expect(as(db, "anon", (tx) => tx.query(`select 1 from public."${name}" limit 1`)), name).rejects.toMatchObject({
+        code: "42501",
+      });
+    }
+  });
+
   it("visitante não executa nenhuma função dos schemas public e private", async () => {
     const db = await database();
     const { rows } = await db.query<{ name: string }>(
@@ -51,17 +71,23 @@ describe("guardas gerais", () => {
         order by 1`,
     );
 
-    // As duas do RLS, as do painel (conferem o papel de admin por dentro) e as do aluno. As internas
-    // (XP, streak, gatilhos) só rodam dentro das funções do servidor.
+    // As duas do RLS, as do painel (conferem o papel de admin por dentro), as do aluno, as listas do
+    // catálogo e a busca. As internas (XP, streak, gatilhos) só rodam dentro das funções do servidor.
     expect(rows.map((row) => row.name)).toEqual([
       "private.can_study",
       "private.is_admin",
       "public.admin_exam_bank",
       "public.admin_save_exam_question",
       "public.admin_save_quiz_question",
+      "public.continue_watching",
       "public.delete_my_account",
       "public.export_my_data",
+      "public.launch_seasons",
+      "public.my_list_seasons",
+      "public.popular_seasons",
+      "public.recommended_seasons",
       "public.record_progress",
+      "public.search_seasons",
       "public.start_exam",
       "public.start_track",
       "public.submit_exam",

@@ -2,11 +2,11 @@
 
 Plataforma **gratuita** para aprender inglês do **B1 ao C2** com vídeos reais do YouTube, organizados como um catálogo de streaming. Cada temporada é um bloco de episódios (vídeo + tarefas de output); a prova no fim da temporada libera a próxima.
 
-> Status: **Fase 0 — fundação** (esqueleto, documentação, CI). Ainda não há funcionalidade para o aluno. Roteiro em [docs/TASKS.md](docs/TASKS.md).
+> Status: **Fase 4 — catálogo do aluno**. Já existem: cadastro e conta, painel para montar as temporadas, catálogo com busca e Minha lista, e as regras de progresso, prova e desbloqueio no banco, com testes. O player, as tarefas e a tela da prova vêm nas Fases 5 a 7. Roteiro em [docs/TASKS.md](docs/TASKS.md).
 
 ## A parte difícil
 
-O progresso só pode avançar por mérito. A prova sorteia questões e corrige **só no servidor**, o gabarito nunca chega ao navegador e o desbloqueio da próxima temporada não pode ser pulado por nenhuma rota, nem chamando a API do banco direto. Isso fica no Postgres (funções `SECURITY DEFINER` + Row Level Security) e é provado por testes de RLS (a partir da Fase 1).
+O progresso só pode avançar por mérito. A prova sorteia questões e corrige **só no servidor**, o gabarito nunca chega ao navegador e o desbloqueio da próxima temporada não pode ser pulado por nenhuma rota, nem chamando a API do banco direto. Isso fica no Postgres (funções `SECURITY DEFINER` + Row Level Security) e é provado por testes de banco que rodam em cada pull request e na `main`.
 
 ## Por que existe
 
@@ -20,14 +20,14 @@ Quem estuda pelo YouTube assiste a vídeo solto: sem trilha, sem prática ativa 
 | Banco e auth | Supabase (Postgres, Auth, RLS) | Autorização perto do dado: vale para qualquer rota |
 | UI | Tailwind CSS + shadcn/ui | Tokens centralizados, componentes acessíveis |
 | Validação | Zod | Toda entrada externa validada na fronteira |
-| Testes | Vitest + Playwright (+ pgTAP na Fase 1) | Comportamento, não implementação |
+| Testes | Vitest (unitários e banco, com PGlite) + Playwright | Comportamento, não implementação; o banco se testa sem Docker |
 | Hospedagem | Vercel + Supabase, planos gratuitos | Custo zero no MVP |
 
 Decisões detalhadas: [docs/adr/](docs/adr/) · limites de qualidade: [CONSTRAINTS.md](CONSTRAINTS.md).
 
 ## Como rodar
 
-Pré-requisitos: Node (versão em `.nvmrc`) e [gitleaks](https://github.com/gitleaks/gitleaks) (usado no pre-commit). Não precisa de Docker: o banco de desenvolvimento é um projeto Supabase na nuvem, e os testes de banco rodam no CI ([ADR 0002](docs/adr/0002-supabase-remoto-e-testes-no-ci.md)).
+Pré-requisitos: Node (versão em `.nvmrc`) e [gitleaks](https://github.com/gitleaks/gitleaks) (usado no pre-commit). Não precisa de Docker: o banco de desenvolvimento é um projeto Supabase na nuvem ([ADR 0002](docs/adr/0002-supabase-remoto-e-testes-no-ci.md)), e os testes de banco rodam na máquina com PGlite e, no CI, também no Postgres do Supabase ([ADR 0003](docs/adr/0003-testes-e-deploy-do-banco.md)).
 
 ```bash
 npm install
@@ -35,7 +35,7 @@ cp .env.example .env.local   # preencha com as chaves do projeto Supabase de dev
 npm run dev                  # http://localhost:3000
 ```
 
-Verificações: `npm run check` (lint + tipos + testes unitários), `npm run test:e2e`, `npm run build`.
+Verificações: `npm run check` (lint, tipos, testes unitários e de banco), `npm run test:e2e`, `npm run build`. O E2E precisa de um Supabase local, que o CI sobe sozinho.
 
 ## Documentação
 

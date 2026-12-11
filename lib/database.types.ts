@@ -1,6 +1,7 @@
 // Gerado do banco (supabase gen types typescript, schema public), só com Database e Json. Gerar de novo a
 // cada migration que mude tabela ou RPC do schema public. As funções admin_* entraram à mão, no formato do
-// gerador, antes do deploy da migration admin; gerar de novo depois dele deve reproduzi-las igual.
+// gerador, antes do deploy da migration admin; gerar de novo depois dele deve reproduzi-las igual. A view
+// season_cards e as funções das listas do catálogo também entraram à mão (Fase 4), pelo contrato combinado.
 export type Json =
   | string
   | number
@@ -1037,7 +1038,22 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      season_cards: {
+        Row: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       admin_exam_bank: { Args: { p_season_id: string }; Returns: Json }
@@ -1067,8 +1083,118 @@ export type Database = {
         }
         Returns: string
       }
+      continue_watching: {
+        Args: never
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       delete_my_account: { Args: never; Returns: undefined }
       export_my_data: { Args: never; Returns: Json }
+      launch_seasons: {
+        Args: never
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      my_list_seasons: {
+        Args: never
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      popular_seasons: {
+        Args: never
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      recommended_seasons: {
+        Args: never
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       record_progress: {
         Args: {
           p_episode_id: string
@@ -1093,6 +1219,28 @@ export type Database = {
           to: "episode_progress"
           isOneToOne: true
           isSetofReturn: false
+        }
+      }
+      search_seasons: {
+        Args: { p_query: string }
+        Returns: {
+          category_slugs: string[] | null
+          cover: string | null
+          featured: boolean | null
+          id: string | null
+          level_code: string | null
+          level_id: string | null
+          level_position: number | null
+          position: number | null
+          published_at: string | null
+          state: string | null
+          title: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "season_cards"
+          isOneToOne: false
+          isSetofReturn: true
         }
       }
       start_exam: { Args: { p_season_id: string }; Returns: Json }

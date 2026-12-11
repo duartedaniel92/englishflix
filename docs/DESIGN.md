@@ -1,6 +1,6 @@
 # DESIGN — EnglishFlix
 
-Status: regras de UX aprovadas; identidade visual **a definir antes da primeira tela da Fase 2**. Atualização: 27/11/2026.
+Status: regras de UX aprovadas; identidade visual **a definir com o autor depois do catálogo** (decisão de 06/12). As telas de hoje usam só as cores e a fonte do tema. Atualização: 10/12/2026.
 
 ## Experiência desejada
 
@@ -11,7 +11,7 @@ Status: regras de UX aprovadas; identidade visual **a definir antes da primeira 
 
 ## Direção visual
 
-A definir com o autor (skill `impeccable` / `frontend-design`) antes da Fase 2. Evitar: gradiente roxo/azul, card com sombra genérica, emoji como ícone, hero genérico, tudo centralizado.
+A definir com o autor (skill `impeccable` / `frontend-design`), agora que o catálogo existe para receber a direção. Evitar: gradiente roxo/azul, card com sombra genérica, emoji como ícone, hero genérico, tudo centralizado.
 
 ## Fundamentos
 
@@ -23,7 +23,7 @@ A definir com o autor (skill `impeccable` / `frontend-design`) antes da Fase 2. 
 ## Componentes e fluxos
 
 - shadcn/ui (preset `base-nova`, sobre Base UI) como base; componente entra no projeto só quando for usado, com `npx shadcn add <nome>`.
-- Fonte provisória: Geist (veio do `create-next-app`). A tipografia definitiva sai da direção visual da Fase 2.
+- Fonte provisória: Geist (veio do `create-next-app`). A tipografia definitiva sai da direção visual.
 - Todo estado desenhado: carregando (skeleton), vazio (com a próxima ação), erro (com como tentar de novo), sucesso.
 - Feedback imediato: UI otimista em "Minha lista" e no progresso; o progresso nunca se perde por falha de rede.
 - **Player:** facade (miniatura + botão); o iframe do YouTube só carrega quando o aluno interage. Nunca mascarar nem sobrepor os controles do YouTube.
@@ -43,4 +43,4 @@ LCP < 2,5 s · INP < 200 ms · CLS < 0,1. Server Components por padrão, `next/i
 
 | Data | O quê | Ambiente | Resultado |
 | --- | --- | --- | --- |
-| — | Ainda sem telas | — | — |
+| 10/12/2026 | Catálogo: home, busca, detalhe da temporada, 404 e erro | Chromium a 360 e 1280 px, com o build de produção e um Supabase imitado | Sem rolagem lateral. Alvos de toque de 44 px ou mais (Perfil, Sair e Início tinham menos; corrigidos). Foco visível pelo teclado. Conferidos: carregando, vazio, erro com "Tentar de novo", sem rede e bloqueada dizendo o que falta. Nada barrado pela CSP. Não conferido: aparelho real, leitor de tela e axe (Fase 9) |

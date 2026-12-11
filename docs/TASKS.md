@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0, 1 e 2 concluídas; Fase 3 com o aceite cumprido no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) e revisada (F3.12), com o CI verde; falta o merge. Plano da Fase 4 em rascunho, à espera do ok do autor. Atualização: 06/12/2026.
+Status: Fases 0 a 3 concluídas (falta só a F3.11, do autor). Fase 4 com o código, os testes na máquina e a autorrevisão prontos na branch `feat/fase-4-catalogo`; faltam o ok do autor para push e PR, o CI e o merge. Atualização: 10/12/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -11,8 +11,8 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | 0 | Fundação: repositório, Next + TS estrito, Tailwind + shadcn, Supabase (CLI + config; [ADR 0002](adr/0002-supabase-remoto-e-testes-no-ci.md)), `CONSTRAINTS.md`, CI | CI verde no primeiro push e preview na Vercel | Concluída: merge do PR #1 em 27/11, produção em <https://englishflix-pearl.vercel.app> |
 | 1 | Banco e RLS: esquema, RLS, dados de referência do B1, funções SQL, testes de banco, CI do banco e deploy das migrations (ADRs 0003 e 0004) | Testes de RLS passando no CI, advisors sem alerta crítico | Concluída em 29/11: PRs [#5](https://github.com/duartedaniel92/englishflix/pull/5) e [#6](https://github.com/duartedaniel92/englishflix/pull/6) mescladas e aplicadas em São Paulo; advisors sem ERROR; regras provadas também no banco remoto |
 | 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Concluída em 30/11: [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) mesclada (`719835c`), CI da `main` verde e o `deploy-banco` aplicou a `exam_xp`; cadastro real no preview (F2.8) |
-| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Aceite cumprido em 01/12 no CI da [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) (rascunho, `9a88b7a`). Faltam a revisão, o merge e a F3.11 |
-| 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | A fazer |
+| 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Concluída em 06/12: [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada (`d844ecd`), CI da `main` verde e o `deploy-banco` aplicou a `admin`. Falta a F3.11 (autor) |
+| 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | Em andamento: código pronto na branch, com o E2E do aceite verde na máquina. Faltam push, PR, CI e merge |
 | 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | A fazer |
 | 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | A fazer |
 | 7 | Provas e desbloqueio: nivelamento, prova, espera, liberação | Aluno não lê gabarito nem pula temporada (testado) | A fazer |
@@ -82,51 +82,27 @@ Plano aprovado pelo autor em 30/11. Sem tabela nova: o esquema da Fase 1 já tem
 | F3.11 | `YOUTUBE_API_KEY` na Vercel | P | autor | Em andamento | Episódio real cadastrado pelo painel. 01/12: chave cadastrada na Vercel pelo autor. O episódio real fica para depois do merge: o banco de dev só recebe a migration `admin` pelo `deploy-banco`, e sem ela a página da temporada não abre no painel. Esse cadastro também é a primeira prova real da chave no cabeçalho `X-Goog-Api-Key` (F3.12) |
 | F3.12 | Revisão antes do merge (correção e segurança) e correções | M | F3.10 | Concluída | CI da PR #8 verde em `b5359c8`: 124 testes do Vitest (59 unitários e 65 de banco) e E2E com 5 de 5, incluindo o painel com os passos novos (salvar o episódio duas vezes e corrigir uma listening depois do erro). 03 e 04/12: duas revisões só de leitura, em agentes separados. Corrigido: o `<select>` e o tipo da questão voltavam ao valor da montagem depois de salvar (um segundo salvamento devolvia o episódio a rascunho), com passos novos no E2E; o gatilho passa a liberar a temporada publicada que muda de lugar; `admin_exam_bank` confere o admin; denúncias abertas antigas sumiam atrás das fechadas; a guarda de apagar questão descontava questão inválida; checklist só conta pergunta com gabarito; limites de tamanho; mensagem do trecho do listening (o Zod ignorava a chave `error` no `addIssue`); YouTube com timeout, chave no cabeçalho, link sem `https://` e URL simulada só local. Testes de banco vermelhos antes da migration (2 de 8 no `admin.test.ts`) e verdes depois (65 de 65); unitários com os casos novos. Os passos novos do E2E só rodam no CI |
 
-## Fase 4 — plano em rascunho (aguarda o ok do autor)
+## Fase 4 — tarefas
 
-Rascunhado em 02/12 por um agente só de leitura; as afirmações sobre o esquema foram conferidas nas migrations. Branch nova a partir da `main`, depois do merge da PR #8.
-
-- **Escopo:**
-  - Home logada com fileiras (Continuar assistindo, Recomendado para o seu nível, Em destaque, Lançamentos, Mais populares, Minha lista e uma por categoria).
-  - Busca (`/busca`) com filtros de nível e categoria.
-  - Detalhe da temporada (`/temporadas/[id]`), com o estado, o que falta e a Minha lista otimista.
-  - Continuar assistindo já sai do `episode_progress`. Recomendado, sem nivelamento (Fase 7), usa o nível da temporada liberada mais adiantada.
-- **Banco:**
-  - View `season_cards` (`security_invoker`).
-  - Funções `launch_seasons`, `continue_watching`, `recommended_seasons` e `my_list_seasons`, todas `security invoker`.
-  - `popular_seasons` é `security definer` e só devolve o catálogo, sem contagem.
-  - Busca com `pg_trgm` e full-text em português e inglês.
-  - Índice em `episode_progress (updated_at)`. A `my_list` já existe, com RLS.
-- **Perguntas ao autor (com a recomendação):**
-  1. Botão "Começar pelo B1" já na Fase 4 (sim).
-  2. Continuar assistindo por temporada (sim; por episódio na Fase 5).
-  3. Populares sem número e sem mínimo de alunos (sim; rever na LGPD da Fase 9).
-  4. Fileira para toda categoria com temporada publicada (sim).
-  5. Busca sem índice e listas com limite fixo, com `shortcut:` no código (sim).
-  6. Capa só de `i.ytimg.com`, sem mexer na CSP (sim).
-  7. Card da prova só com status até a Fase 7 (sim).
-  8. Direção visual depois do catálogo (sim).
-  9. Começar da `main` depois do merge (sim).
+Plano aprovado pelo autor em 06/12, com as nove recomendações (registradas no [MEMORY.md](MEMORY.md)). Branch `feat/fase-4-catalogo`, a partir da `main` com a Fase 3. A F4.1 e a F4.4 foram feitas por agentes; os da busca e das telas pararam no limite de uso em 06/12, e o resto foi feito em sequência. Os E2E na máquina rodam contra um Supabase imitado (as migrations reais sobre o PGlite); o Supabase de verdade só entra no CI.
 
 | ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
 | --- | --- | --- | --- | --- | --- |
-| F4.1 | Banco das listas, teste primeiro (view, 5 funções, índice, guardas) | G | — | A fazer | Rascunho fora de toda lista; lançamento de 29 dias entra e de 31 não; populares por aluno distinto em 30 dias, sem expor contagem nem estado de outro aluno; continuar e minha lista só do dono; 3 casos do recomendado. Job `banco` sem ERROR |
-| F4.2 | Busca no banco, teste primeiro (`pg_trgm`, `search_seasons`) | M | F4.1 | A fazer | Acha com e sem acento, por canal, categoria e erro de digitação; rascunho fora |
-| F4.3 | Capa só de `i.ytimg.com` no painel | P | — | A fazer | Unitário recusa outro domínio; CSP sem mudança |
-| F4.4 | Contratos do app: tipos, leituras com zod, regras puras, ações `startTrack` e `toggleMyList`, card e fileira | M | F4.1 (contrato) | A fazer | Unitários vermelhos antes (elegibilidade igual à do `start_exam`, espera, temporada bloqueada aponta a anterior) |
-| F4.5 | Home com as fileiras | M | F4.4 | A fazer | Em 360 px: ordem, vazias somem, estados vazio e de erro; E2E da conta e do admin verdes |
-| F4.6 | Busca e navegação por nível e categoria | M | F4.4 | A fazer | Formulário GET sem JavaScript; parâmetro inválido nunca vira erro |
-| F4.7 | Detalhe da temporada e Minha lista otimista | G | F4.4 | A fazer | Rascunho e id inválido dão 404; o botão volta com aviso se o servidor recusar |
-| F4.8 | E2E do aceite: as listas do material original e o Recomendado | M | F4.1 a F4.7 | A fazer | Verde no CI a 360 px |
-| F4.9 | Fechamento: docs, PR, merge, `deploy-banco`, tipos gerados de novo, advisors | P | F4.1 a F4.8 + autor | A fazer | CI verde na PR e na `main`; advisors sem ERROR |
-
-Em paralelo, por agentes com arquivos próprios: F4.2, F4.3 e F4.4 depois da F4.1; F4.5 a F4.8 juntas, com os nomes combinados antes. Os testes rodam um por vez nesta máquina.
+| F4.1 | Banco das listas, teste primeiro (view `season_cards`, 5 funções, índice, guardas) | G | — | Concluída | 06/12 (`2660665`): 12 testes vermelhos antes da migration e verdes depois. Rascunho fora de toda lista; lançamento de 29 dias entra e de 31 não; populares sem contagem nem estado de outro aluno. Sem o filtro de publicada ou o do próprio aluno, de propósito, os testes ficam vermelhos. O job `banco` (Postgres real) só roda no push |
+| F4.2 | Busca no banco, teste primeiro (`pg_trgm`, `search_seasons`) | M | F4.1 | Concluída | 09/12 (`4193d54`): 12 testes vermelhos antes. Acha com e sem acento, por canal, categoria e erro de digitação; rascunho fora. Seis violações de propósito derrubam só o teste de cada regra |
+| F4.3 | Capa só de `i.ytimg.com` no painel | P | — | Concluída | 06/12 (`1836329`): o unitário recusa outro domínio; CSP sem mudança |
+| F4.4 | Contratos do app: tipos, leituras com zod, regras puras, ações `startTrack` e `toggleMyList`, card e fileira | M | F4.1 | Concluída | 06/12 (`45f0604`): regras com teste primeiro. A elegibilidade repete a conta do `start_exam` (com 80%, 7 de 10 não libera e 8 de 10 libera) |
+| F4.5 | Home com as fileiras | M | F4.4 | Concluída no código | 10/12, a 360 px: o E2E confere a ordem, as vazias que somem e o aluno novo. Na conferência de telas, catálogo vazio, rede lenta e banco fora do ar ("Tentar de novo" recupera). E2E do painel verde na máquina; o da conta usa e-mail e só roda no CI |
+| F4.6 | Busca e navegação por nível e categoria | M | F4.4 | Concluída no código | 10/12: o E2E busca com o JavaScript desligado (vermelho antes: dentro de um Suspense, o formulário ficava escondido) e com parâmetro malformado, que responde 200 |
+| F4.7 | Detalhe da temporada e Minha lista otimista | G | F4.4 | Concluída no código | 10/12: no E2E, rascunho e id inválido dão 404, e a Minha lista volta com aviso se o servidor recusar; na conferência de telas, também com a rede caída |
+| F4.8 | E2E do aceite: as listas do material original e o Recomendado | M | F4.1 a F4.7 | Verde na máquina | 10/12: `e2e/catalogo.spec.ts`, `admin.spec.ts` e `home.spec.ts` com 7 de 7, e a do catálogo mais 3 vezes seguidas (9 de 9). Confere também que a CSP não barra nada nas telas (vermelho antes: 43 bloqueios). Falta o CI |
+| F4.9 | Fechamento: docs, PR, merge, `deploy-banco`, tipos gerados de novo, advisors | P | F4.1 a F4.8 + autor | Em andamento | Documentos, autorrevisão e varredura do Ruflo feitos. Faltam o ok do autor, CI verde na PR e na `main`, e advisors sem ERROR |
 
 ## Bloqueios
 
 | Bloqueio | Quem resolve | Próximo passo |
 | --- | --- | --- |
-| Disco C: com 4,8 GB livres em 02/12 (eram 9,1 GB em 30/11, depois da limpeza de caches de 28/11; tinha chegado a 4 MB na sessão que travou). RAM: 0,5 GB livres em 02/12 (0,32 GB em 30/11 com VS Code, Chrome e WhatsApp abertos, quando o `tsc` e o PGlite ficaram de 3 a 5 vezes mais lentos) | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB). O Docker Desktop já não está instalado |
+| Disco C: com 2,1 GB livres e RAM com 0,2 a 0,5 GB livres em 10/12 (eram 4,8 GB de disco em 02/12 e 9,1 GB em 30/11) | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB em 02/12; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB) |
 
 ## Evidências e histórico
 
@@ -142,3 +118,5 @@ Em paralelo, por agentes com arquivos próprios: F4.2, F4.3 e F4.4 depois da F4.
 - 01/12/2026: push da `feat/fase-3-admin` e [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) aberta em rascunho. Duas rodadas vermelhas (o `npm audit` barrou o cross-spawn 7.0.x; um seletor do E2E achava dois elementos) e a terceira verde em todos os jobs, com o E2E do painel passando (aceite da Fase 3).
 - 02/12/2026: revisão da Fase 3 antes do merge (correção e segurança), em agentes separados e só de leitura. Segurança: nenhum achado crítico, alto ou médio, 7 baixos. Correção: 2 altos (formulário), 4 médios e lacunas de teste. Plano da Fase 4 rascunhado por um terceiro agente.
 - 03 e 04/12/2026: correções da revisão (F3.12); os agentes de correção pararam no limite de uso e foram retomados. Push com o ok do autor e CI verde em todos os jobs.
+- 06/12/2026: plano da Fase 4 aprovado. [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada (`d844ecd`); o `deploy-banco` falhou na primeira tentativa, com o projeto de dev pausado por inatividade; reativado, passou na segunda, e o CI da `main` ficou verde nos cinco jobs. **Fase 3 concluída**, menos a F3.11. F4.1, F4.3 e F4.4 no mesmo dia.
+- 09 e 10/12/2026: F4.2, F4.5 a F4.8 e a conferência das telas a 360 e 1280 px. Achados e corrigidos antes do commit: formulário da busca escondido sem JavaScript; 3 leituras no banco por card visível, só pelo prefetch; um erro de CSP por imagem; alvos de toque com menos de 44 px; a spec do catálogo quebrando a do painel pelo banco compartilhado.

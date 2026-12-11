@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { createContext, useActionState, useContext, useId, useState, type ReactNode } from "react";
 import type { AdminState } from "@/app/admin/actions";
+import { Thumbnail } from "@/components/thumbnail";
 import type { ExamQuestionValues } from "@/lib/admin-rules";
 import { formatDuration } from "@/lib/format";
 import type { YoutubeVideo } from "@/lib/youtube";
@@ -158,11 +158,7 @@ export function Checkbox(props: { label: string; name: string; value?: string; d
 export function VideoPreview({ video }: { video: Pick<YoutubeVideo, "id" | "title" | "channelName" | "channelUrl" | "durationS" | "thumbnailUrl"> }) {
   return (
     <figure className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[12rem_1fr] sm:items-start">
-      {video.thumbnailUrl ? (
-        <Image src={video.thumbnailUrl} alt="" width={320} height={180} unoptimized className="aspect-video w-full rounded object-cover" />
-      ) : (
-        <div className="aspect-video w-full rounded bg-muted" />
-      )}
+      <Thumbnail src={video.thumbnailUrl} />
       <figcaption className="grid gap-1 text-sm">
         <span className="text-base font-medium">{video.title}</span>
         <a href={video.channelUrl} target="_blank" rel="noopener noreferrer" className="underline">

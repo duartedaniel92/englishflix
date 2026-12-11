@@ -5,3 +5,10 @@ export function formatDuration(seconds: number): string {
   const rest = String(seconds % 60).padStart(2, "0");
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
 }
+
+const DATE_TIME = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+
+/** Data e hora de Brasília, como 10/12/2026, 22:30. */
+export function formatDateTime(date: Date): string {
+  return DATE_TIME.format(date);
+}

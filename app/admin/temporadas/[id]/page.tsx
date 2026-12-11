@@ -83,7 +83,13 @@ export default async function SeasonPage({ params }: PageProps<"/admin/temporada
           <Field label="Ordem no nível" name="position" type="number" defaultValue={season.position} />
           <Field label="Título" name="title" defaultValue={season.title} />
           <Field label="Descrição" name="description" rows={4} defaultValue={season.description} optional />
-          <Field label="Capa" name="cover_url" defaultValue={season.cover_url} optional hint="Link https da imagem." />
+          <Field
+            label="Capa"
+            name="cover_url"
+            defaultValue={season.cover_url}
+            optional
+            hint="Miniatura do YouTube (https://i.ytimg.com/...). Sem capa, o aluno vê a miniatura do primeiro episódio."
+          />
           <Checkbox label="Em destaque na home" name="featured" defaultChecked={season.featured} />
           <fieldset className="grid gap-1">
             <legend className="text-sm font-medium">Categorias</legend>
