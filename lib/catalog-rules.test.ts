@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogErrorMessage, examStatus, nextEpisode, parseSearchParams, previousSeason, seasonCardSchema } from "./catalog-rules";
+import { catalogErrorMessage, examStatus, nextEpisode, parseSearchParams, previousSeason, searchView, seasonCardSchema } from "./catalog-rules";
 
 // Uma linha da view season_cards como o PostgREST devolve.
 const ROW = {
@@ -111,13 +111,19 @@ describe("card da prova", () => {
 describe("próximo episódio", () => {
   it("é o primeiro ainda não concluído pela ordem, qualquer que seja a ordem da lista", () => {
     const episodes = [
-      { id: "c", position: 3, completed: false },
-      { id: "a", position: 1, completed: true },
-      { id: "b", position: 2, completed: false },
+      { id: "c", position: 3, completed: false, is_broken: false },
+      { id: "a", position: 1, completed: true, is_broken: false },
+      { id: "b", position: 2, completed: false, is_broken: false },
     ];
     expect(nextEpisode(episodes)?.id).toBe("b");
     expect(nextEpisode(episodes.map((episode) => ({ ...episode, completed: true })))).toBeNull();
     expect(nextEpisode([])).toBeNull();
+  });
+
+  it("pula o vídeo indisponível: ele não daria para assistir", () => {
+    const broken = { id: "a", position: 1, completed: false, is_broken: true };
+    expect(nextEpisode([broken, { id: "b", position: 2, completed: false, is_broken: false }])?.id).toBe("b");
+    expect(nextEpisode([broken])).toBeNull();
   });
 });
 
@@ -139,6 +145,44 @@ describe("parâmetros da busca", () => {
   it("nunca lança: parâmetro repetido vale o primeiro; ausente ou vazio fica de fora", () => {
     expect(parseSearchParams({ q: ["first", "second"], nivel: [], categoria: "" })).toEqual({ q: "first" });
     expect(parseSearchParams({})).toEqual({});
+  });
+});
+
+describe("filtros da busca", () => {
+  const season = (id: string, level_code: string, ...category_slugs: string[]) => ({ id, level_code, category_slugs });
+  const viagem = season("b1-viagem", "B1", "travel");
+  const negocios = season("b1-negocios", "B1", "business", "travel");
+  const avancado = season("b2-negocios", "B2", "business");
+  const catalog = {
+    seasons: [viagem, negocios, avancado],
+    categories: [
+      { name: "Business", slug: "business" },
+      { name: "Travel", slug: "travel" },
+    ],
+  };
+  const view = (filters: Parameters<typeof searchView>[1], found = catalog.seasons) => searchView(catalog, filters, found);
+
+  it("oferece cada nível com temporada uma vez só, na ordem da trilha", () => {
+    expect(view({}).levels).toEqual(["B1", "B2"]);
+  });
+
+  it("nível e categoria valem juntos, sem mudar a ordem em que as temporadas vieram", () => {
+    expect(view({}).results).toEqual([viagem, negocios, avancado]);
+    expect(view({ level: "B1" }).results).toEqual([viagem, negocios]);
+    expect(view({ category: "business" }).results).toEqual([negocios, avancado]);
+    expect(view({ level: "B1", category: "business" }).results).toEqual([negocios]);
+    // Resultado do texto, na ordem de relevância.
+    expect(view({ category: "business" }, [avancado, viagem, negocios]).results).toEqual([avancado, negocios]);
+  });
+
+  it("ignora filtro que o catálogo não tem: o resultado bate com o que os campos mostram", () => {
+    expect(view({ level: "C2", category: "music" })).toMatchObject({ level: undefined, category: undefined, results: catalog.seasons });
+    expect(view({ level: "B2", category: "travel" })).toMatchObject({ level: "B2", category: "travel", results: [] });
+  });
+
+  it("para nas 30 primeiras", () => {
+    const many = Array.from({ length: 31 }, (_, index) => season(`b1-${index}`, "B1"));
+    expect(view({}, many).results).toEqual(many.slice(0, 30));
   });
 });
 

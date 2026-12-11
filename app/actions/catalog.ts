@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { isId } from "@/lib/admin-rules";
 import { requireSession } from "@/lib/auth";
 import { catalogErrorMessage } from "@/lib/catalog-rules";
@@ -8,13 +9,14 @@ import { catalogErrorMessage } from "@/lib/catalog-rules";
 /** Resultado das ações do catálogo. Com ok false, o cliente desfaz a mudança otimista e mostra a mensagem. */
 export type CatalogResult = { ok: true } | { ok: false; message: string };
 
-/** "Começar pelo B1": libera a primeira temporada publicada da trilha. Repetir não muda nada. */
+/** "Começar pelo B1": libera a primeira temporada publicada da trilha e leva a ela. Repetir não muda nada. */
 export async function startTrack(): Promise<CatalogResult> {
   const { supabase } = await requireSession();
-  const { error } = await supabase.rpc("start_track");
+  const { data, error } = await supabase.rpc("start_track");
   if (error) return { ok: false, message: catalogErrorMessage(error) };
+  // A home guardada no navegador (botão Voltar) ainda mostraria "Começar".
   revalidatePath("/");
-  return { ok: true };
+  redirect(`/temporadas/${data}`);
 }
 
 /**

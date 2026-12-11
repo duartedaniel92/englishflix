@@ -38,6 +38,10 @@ export const seasonCardSchema = z.object({
 
 export type SeasonCardData = z.infer<typeof seasonCardSchema>;
 
+// shortcut: a fileira para em 20 cards e a busca em 30, sem "ver mais"; paginar quando uma lista passar disso.
+export const ROW_LIMIT = 20;
+const SEARCH_LIMIT = 30;
+
 type TrailPosition = Pick<SeasonCardData, "level_position" | "position">;
 
 const isBefore = (a: TrailPosition, b: TrailPosition) =>
@@ -57,14 +61,9 @@ export interface EpisodeCount {
   total: number;
 }
 
-/** Estado da temporada no detalhe. Bloqueada diz qual a libera (a anterior da trilha) e quanto o aluno fez nela. */
-export type SeasonStatus =
-  | { state: "unlocked" | "completed" }
-  | { state: "locked"; previous: (Pick<SeasonCardData, "id" | "title" | "state"> & EpisodeCount) | null };
-
-/** Próximo episódio a assistir: o primeiro, pela ordem, ainda não concluído; null quando já fez todos. */
-export function nextEpisode<T extends { position: number; completed: boolean }>(episodes: readonly T[]): T | null {
-  return episodes.filter((episode) => !episode.completed).sort((a, b) => a.position - b.position)[0] ?? null;
+/** Próximo episódio a assistir: o primeiro, pela ordem, ainda não concluído e com o vídeo no ar; null quando não há. */
+export function nextEpisode<T extends { position: number; completed: boolean; is_broken: boolean }>(episodes: readonly T[]): T | null {
+  return episodes.filter((episode) => !episode.completed && !episode.is_broken).sort((a, b) => a.position - b.position)[0] ?? null;
 }
 
 export type ExamStatus =
@@ -111,7 +110,7 @@ export function examStatus(input: {
 const LEVEL_CODE = /^[A-Z][A-Z0-9+]{0,5}$/;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-export interface SearchFilters {
+interface SearchFilters {
   q?: string;
   level?: string;
   category?: string;
@@ -130,6 +129,25 @@ export function parseSearchParams(params: Record<string, string | string[] | und
     level: LEVEL_CODE.test(level) ? level : undefined,
     category: category.length <= 60 && SLUG.test(category) ? category : undefined,
   };
+}
+
+/**
+ * Página da busca: os níveis para escolher, os filtros que valem e as temporadas que passam neles, na ordem em
+ * que vieram (`found` é o resultado do texto ou, sem texto, o catálogo inteiro). Nível ou categoria sem
+ * temporada publicada é ignorado, como se não viesse: o resultado bate com o que os campos mostram.
+ */
+export function searchView<T extends Pick<SeasonCardData, "level_code" | "category_slugs">>(
+  catalog: { seasons: readonly T[]; categories: readonly { slug: string }[] },
+  filters: SearchFilters,
+  found: readonly T[],
+) {
+  const levels = [...new Set(catalog.seasons.map((season) => season.level_code))];
+  const level = levels.find((code) => code === filters.level);
+  const category = catalog.categories.find(({ slug }) => slug === filters.category)?.slug;
+  const results = found
+    .filter((season) => (!level || season.level_code === level) && (!category || season.category_slugs.includes(category)))
+    .slice(0, SEARCH_LIMIT);
+  return { levels, level, category, results };
 }
 
 const GENERIC_ERROR = "Algo deu errado. Tente de novo em instantes.";
