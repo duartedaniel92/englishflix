@@ -1,7 +1,5 @@
-// Gerado do banco (supabase gen types typescript, schema public), só com Database e Json. Gerar de novo a
-// cada migration que mude tabela ou RPC do schema public. As funções admin_* entraram à mão, no formato do
-// gerador, antes do deploy da migration admin; gerar de novo depois dele deve reproduzi-las igual. A view
-// season_cards e as funções das listas do catálogo também entraram à mão (Fase 4), pelo contrato combinado.
+// Gerado do banco (gerador de tipos do Supabase, schema public), só com Database e Json. Gerar de novo a cada
+// migration que mude tabela, view ou RPC do schema public.
 export type Json =
   | string
   | number
@@ -26,9 +24,10 @@ export type Database = {
           entity: string
           entity_id: string | null
           id: string
-          meta: Json
+          meta: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -36,7 +35,7 @@ export type Database = {
           entity: string
           entity_id?: string | null
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -46,7 +45,7 @@ export type Database = {
           entity?: string
           entity_id?: string | null
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -61,6 +60,7 @@ export type Database = {
           season_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -84,6 +84,13 @@ export type Database = {
             foreignKeyName: "badges_season_id_fkey"
             columns: ["season_id"]
             isOneToOne: true
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "badges_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: true
             referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
@@ -98,6 +105,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           featured?: boolean
@@ -126,6 +134,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -175,6 +184,7 @@ export type Database = {
           watched_pct: number
           writing_text: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -237,6 +247,7 @@ export type Database = {
           updated_at: string
           youtube_video_id: string
         }
+        ComputedFields: never
         Insert: {
           channel_name: string
           channel_url: string
@@ -278,6 +289,13 @@ export type Database = {
             foreignKeyName: "episodes_season_id_fkey"
             columns: ["season_id"]
             isOneToOne: false
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "episodes_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
             referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
@@ -292,6 +310,7 @@ export type Database = {
           question_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accepted_answers?: string[] | null
           correct_option?: number | null
@@ -320,7 +339,7 @@ export type Database = {
       }
       exam_attempts: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           created_at: string
           expires_at: string
           id: string
@@ -335,8 +354,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           expires_at: string
           id?: string
@@ -352,7 +372,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           expires_at?: string
           id?: string
@@ -368,6 +388,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "exam_attempts_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "exam_attempts_season_id_fkey"
             columns: ["season_id"]
@@ -398,6 +425,7 @@ export type Database = {
           type: Database["public"]["Enums"]["exam_question_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -436,6 +464,13 @@ export type Database = {
             foreignKeyName: "exam_questions_season_id_fkey"
             columns: ["season_id"]
             isOneToOne: false
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_questions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
             referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
@@ -453,6 +488,7 @@ export type Database = {
           user_id: string
           vocabulary_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           due_at?: string
@@ -500,6 +536,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -524,6 +561,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -539,6 +577,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "my_list_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "my_list_season_id_fkey"
             columns: ["season_id"]
@@ -571,6 +616,7 @@ export type Database = {
           weekly_goal_minutes: number
           xp: number
         }
+        ComputedFields: never
         Insert: {
           consented_at?: string | null
           created_at?: string
@@ -619,6 +665,7 @@ export type Database = {
           question_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           correct_option: number
           created_at?: string
@@ -648,16 +695,17 @@ export type Database = {
           created_at: string
           episode_id: string
           id: string
-          options: Json
+          options: NonNullable<Json>
           position: number
           prompt: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           episode_id: string
           id?: string
-          options: Json
+          options: NonNullable<Json>
           position: number
           prompt: string
           updated_at?: string
@@ -666,7 +714,7 @@ export type Database = {
           created_at?: string
           episode_id?: string
           id?: string
-          options?: Json
+          options?: NonNullable<Json>
           position?: number
           prompt?: string
           updated_at?: string
@@ -689,6 +737,7 @@ export type Database = {
           season_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string
@@ -709,6 +758,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_categories_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_cards"
             referencedColumns: ["id"]
           },
           {
@@ -740,6 +796,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cover_url?: string | null
           created_at?: string
@@ -796,6 +853,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           badge_id: string
           created_at?: string
@@ -839,6 +897,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -862,6 +921,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "user_season_state_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_cards"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "user_season_state_season_id_fkey"
             columns: ["season_id"]
@@ -890,6 +956,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string
@@ -939,6 +1006,7 @@ export type Database = {
           term: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           definition_pt: string
@@ -975,6 +1043,7 @@ export type Database = {
           kind: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1001,6 +1070,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1052,7 +1122,16 @@ export type Database = {
           state: string | null
           title: string | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "seasons_level_id_fkey"
+            columns: ["level_id"]
+            isOneToOne: false
+            referencedRelation: "levels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {
@@ -1084,7 +1163,7 @@ export type Database = {
         Returns: string
       }
       continue_watching: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_slugs: string[] | null
           cover: string | null
@@ -1105,10 +1184,13 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      delete_my_account: { Args: never; Returns: undefined }
-      export_my_data: { Args: never; Returns: Json }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       launch_seasons: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_slugs: string[] | null
           cover: string | null
@@ -1130,7 +1212,7 @@ export type Database = {
         }
       }
       my_list_seasons: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_slugs: string[] | null
           cover: string | null
@@ -1152,7 +1234,7 @@ export type Database = {
         }
       }
       popular_seasons: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_slugs: string[] | null
           cover: string | null
@@ -1174,7 +1256,7 @@ export type Database = {
         }
       }
       recommended_seasons: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category_slugs: string[] | null
           cover: string | null
@@ -1244,7 +1326,7 @@ export type Database = {
         }
       }
       start_exam: { Args: { p_season_id: string }; Returns: Json }
-      start_track: { Args: never; Returns: string }
+      start_track: { Args: Record<PropertyKey, never>; Returns: string }
       submit_exam: {
         Args: { p_answers: Json; p_attempt_id: string }
         Returns: Json
