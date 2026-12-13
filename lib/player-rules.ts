@@ -66,3 +66,45 @@ export function shouldSendPending(pending: PendingProgress, serverUpdatedAt: str
   const saved = serverUpdatedAt === null ? Number.NaN : Date.parse(serverUpdatedAt);
   return Number.isNaN(saved) || pending.at > saved;
 }
+
+/** Corpo de erro das rotas do app (prompt §6): código estável e mensagem em PT-BR, sem detalhe interno. */
+export interface ApiError {
+  code: string;
+  message: string;
+}
+
+export interface Failure {
+  status: number;
+  body: ApiError;
+}
+
+const failure = (status: number, code: string, message: string): Failure => ({ status, body: { code, message } });
+
+export const FORBIDDEN = failure(403, "forbidden", "Pedido recusado.");
+export const INVALID_PROGRESS = failure(400, "invalid_progress", "Progresso inválido. Recarregue a página.");
+export const NOT_AUTHENTICATED = failure(401, "not_authenticated", "Sua sessão expirou. Entre de novo.");
+
+/**
+ * O pedido saiu de uma página do próprio app (proteção contra CSRF da rota). Com `origin`, o host dele tem de
+ * ser o desta resposta (na Vercel, o `x-forwarded-host`); sem `origin`, só vale o `sec-fetch-site` do navegador.
+ */
+export function isSameOrigin(headers: Headers): boolean {
+  const origin = headers.get("origin");
+  if (origin === null) return headers.get("sec-fetch-site") === "same-origin";
+  try {
+    return new URL(origin).host === (headers.get("x-forwarded-host") ?? headers.get("host"));
+  } catch {
+    return false;
+  }
+}
+
+/** Erro do record_progress, para a resposta da rota. */
+export function progressError(error: { code?: string; message?: string }): Failure {
+  if (error.code === "P0001" && error.message === "episode_unavailable") {
+    return failure(403, "episode_unavailable", "Esse episódio não está liberado para você.");
+  }
+  return failure(500, "unknown", "Não deu para salvar o progresso. Tente de novo em instantes.");
+}
+
+/** Depois de um erro, a fila do aparelho fica se der para tentar de novo (sessão, limite, servidor fora). */
+export const keepPendingAfter = (status: number) => status === 401 || status === 429 || status >= 500;
