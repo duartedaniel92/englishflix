@@ -3,8 +3,8 @@ import { z } from "zod";
 import { must } from "./admin-data";
 import { isId } from "./admin-rules";
 import {
+  continueEpisode,
   examStatus,
-  nextEpisode,
   previousSeason,
   ROW_LIMIT,
   seasonCardSchema,
@@ -67,25 +67,31 @@ export const loadSeason = cache(async (supabase: Client, id: string) => {
 
 export type Season = NonNullable<Awaited<ReturnType<typeof loadSeason>>>;
 
-/** Episódios publicados da temporada, na ordem, com o progresso de quem consulta (o RLS só devolve o dele). */
-async function loadEpisodes(supabase: Client, seasonId: string) {
+/**
+ * Episódios publicados das temporadas, na ordem, com o progresso de quem consulta (o RLS só devolve o dele).
+ * `watched`: o vídeo já passou do mínimo da temporada (min_watched_pct), a primeira metade da conclusão.
+ */
+async function loadEpisodes(supabase: Client, seasonIds: string[]) {
   const rows = must(
     await supabase
       .from("episodes")
       .select(
-        "id, title, position, duration_s, start_s, end_s, thumbnail_url, channel_name, channel_url, is_broken, episode_progress(completed_at, position_s)",
+        "id, season_id, title, position, youtube_video_id, duration_s, start_s, end_s, thumbnail_url, channel_name, channel_url, is_broken, seasons(min_watched_pct), episode_progress(completed_at, position_s, watched_pct, updated_at)",
       )
-      .eq("season_id", seasonId)
+      .in("season_id", seasonIds)
       // O admin também lê rascunhos pelo RLS: o filtro deixa a lista (e a conta da prova) igual à do aluno.
       .eq("status", "published")
       .order("position"),
   );
-  return rows.map(({ duration_s, start_s, end_s, episode_progress, ...episode }) => ({
+  return rows.map(({ duration_s, start_s, end_s, seasons, episode_progress: [progress], ...episode }) => ({
     ...episode,
     // O trecho que o aluno assiste, a mesma conta do record_progress.
     clip_s: (end_s ?? duration_s) - (start_s ?? 0),
-    position_s: episode_progress[0]?.position_s ?? 0,
-    completed: Boolean(episode_progress[0]?.completed_at),
+    position_s: progress?.position_s ?? 0,
+    watched_pct: progress?.watched_pct ?? 0,
+    watched: (progress?.watched_pct ?? 0) >= seasons.min_watched_pct,
+    completed: Boolean(progress?.completed_at),
+    updated_at: progress?.updated_at ?? null,
   }));
 }
 
@@ -98,13 +104,13 @@ const count = (episodes: { completed: boolean }[]): EpisodeCount => ({
 async function loadPrevious(supabase: Client, season: SeasonCardData) {
   // shortcut: lê a trilha inteira para achar a anterior; passar para um filtro no banco quando o catálogo tiver centenas.
   const previous = previousSeason(cards(must(await trail(supabase))), season);
-  return previous && { ...previous, ...count(await loadEpisodes(supabase, previous.id)) };
+  return previous && { ...previous, ...count(await loadEpisodes(supabase, [previous.id])) };
 }
 
-/** O que o aluno fez na temporada: os episódios, o próximo a assistir, o card da prova e, se bloqueada, a que a libera. */
+/** O que o aluno fez na temporada: os episódios, o episódio para continuar, o card da prova e, se bloqueada, a que a libera. */
 export async function loadSeasonProgress(supabase: Client, season: Season) {
   const [episodes, failed, previous] = await Promise.all([
-    loadEpisodes(supabase, season.id),
+    loadEpisodes(supabase, [season.id]),
     // A última reprovação: a espera para tentar de novo conta dela.
     supabase.from("exam_attempts").select("submitted_at").eq("season_id", season.id).eq("passed", false).order("submitted_at", { ascending: false }).limit(1),
     season.state === "locked" ? loadPrevious(supabase, season) : null,
@@ -113,7 +119,7 @@ export async function loadSeasonProgress(supabase: Client, season: Season) {
   return {
     episodes,
     done,
-    next: nextEpisode(episodes),
+    next: continueEpisode(episodes),
     previous,
     exam: examStatus({
       state: season.state,

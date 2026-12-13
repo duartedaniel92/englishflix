@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogErrorMessage, examStatus, nextEpisode, parseSearchParams, previousSeason, searchView, seasonCardSchema } from "./catalog-rules";
+import { catalogErrorMessage, continueEpisode, examStatus, parseSearchParams, previousSeason, searchView, seasonCardSchema } from "./catalog-rules";
 
 // Uma linha da view season_cards como o PostgREST devolve.
 const ROW = {
@@ -108,22 +108,48 @@ describe("card da prova", () => {
   });
 });
 
-describe("próximo episódio", () => {
-  it("é o primeiro ainda não concluído pela ordem, qualquer que seja a ordem da lista", () => {
-    const episodes = [
-      { id: "c", position: 3, completed: false, is_broken: false },
-      { id: "a", position: 1, completed: true, is_broken: false },
-      { id: "b", position: 2, completed: false, is_broken: false },
-    ];
-    expect(nextEpisode(episodes)?.id).toBe("b");
-    expect(nextEpisode(episodes.map((episode) => ({ ...episode, completed: true })))).toBeNull();
-    expect(nextEpisode([])).toBeNull();
+describe("episódio para continuar", () => {
+  // Intocado, sem vídeo visto e no ar; cada caso muda só o que importa.
+  const ep = (id: string, position: number, extra: { completed?: boolean; is_broken?: boolean; watched?: boolean; updated_at?: string } = {}) => ({
+    id,
+    position,
+    completed: false,
+    is_broken: false,
+    watched: false,
+    updated_at: null as string | null,
+    ...extra,
+  });
+  const MONDAY = "2026-12-07T12:00:00.000000+00:00";
+  const FRIDAY = "2026-12-11T12:00:00.000000+00:00";
+
+  it("é o que o aluno tocou por último, mesmo com um anterior intocado", () => {
+    expect(continueEpisode([ep("a", 1), ep("b", 2, { updated_at: MONDAY }), ep("c", 3, { updated_at: FRIDAY })])?.id).toBe("c");
   });
 
-  it("pula o vídeo indisponível: ele não daria para assistir", () => {
-    const broken = { id: "a", position: 1, completed: false, is_broken: true };
-    expect(nextEpisode([broken, { id: "b", position: 2, completed: false, is_broken: false }])?.id).toBe("b");
-    expect(nextEpisode([broken])).toBeNull();
+  it("sem nada tocado, é o primeiro pela ordem, qualquer que seja a ordem da lista", () => {
+    expect(continueEpisode([ep("c", 3), ep("a", 1, { completed: true }), ep("b", 2)])?.id).toBe("b");
+  });
+
+  it("o de vídeo já visto (falta o quiz) não segura o Continuar: vai para o próximo a ver", () => {
+    expect(continueEpisode([ep("a", 1, { updated_at: MONDAY }), ep("b", 2, { watched: true, updated_at: FRIDAY })])?.id).toBe("a");
+    expect(continueEpisode([ep("a", 1, { watched: true, updated_at: FRIDAY }), ep("b", 2)])?.id).toBe("b");
+  });
+
+  it("com todos os vídeos vistos, é o primeiro ainda não concluído", () => {
+    const episodes = [ep("c", 3, { watched: true, updated_at: FRIDAY }), ep("a", 1, { completed: true, watched: true }), ep("b", 2, { watched: true })];
+    expect(continueEpisode(episodes)?.id).toBe("b");
+  });
+
+  it("pula o vídeo fora do ar nas três regras: ele não daria para assistir", () => {
+    expect(continueEpisode([ep("a", 1, { updated_at: MONDAY }), ep("b", 2, { is_broken: true, updated_at: FRIDAY })])?.id).toBe("a");
+    expect(continueEpisode([ep("a", 1, { is_broken: true }), ep("b", 2)])?.id).toBe("b");
+    expect(continueEpisode([ep("a", 1, { is_broken: true, watched: true }), ep("b", 2, { watched: true })])?.id).toBe("b");
+    expect(continueEpisode([ep("a", 1, { is_broken: true })])).toBeNull();
+  });
+
+  it("nada a continuar: tudo concluído ou lista vazia", () => {
+    expect(continueEpisode([ep("a", 1, { completed: true }), ep("b", 2, { completed: true, updated_at: FRIDAY })])).toBeNull();
+    expect(continueEpisode([])).toBeNull();
   });
 });
 

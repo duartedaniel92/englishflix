@@ -61,9 +61,27 @@ export interface EpisodeCount {
   total: number;
 }
 
-/** Próximo episódio a assistir: o primeiro, pela ordem, ainda não concluído e com o vídeo no ar; null quando não há. */
-export function nextEpisode<T extends { position: number; completed: boolean; is_broken: boolean }>(episodes: readonly T[]): T | null {
-  return episodes.filter((episode) => !episode.completed && !episode.is_broken).sort((a, b) => a.position - b.position)[0] ?? null;
+/** O que o Continuar precisa saber de um episódio. `watched`: o vídeo já passou do mínimo da temporada. */
+export interface ContinueCandidate {
+  position: number;
+  completed: boolean;
+  is_broken: boolean;
+  watched: boolean;
+  /** Do episode_progress; null se o aluno nunca abriu o episódio. */
+  updated_at: string | null;
+}
+
+/**
+ * Episódio do "Continuar", nunca um fora do ar: (1) o que o aluno tocou por último, se ainda falta ver o vídeo;
+ * (2) senão o primeiro pela ordem com vídeo a ver; (3) senão o primeiro não concluído (falta o quiz). Null se tudo
+ * estiver concluído.
+ */
+export function continueEpisode<T extends ContinueCandidate>(episodes: readonly T[]): T | null {
+  const open = episodes.filter((episode) => !episode.completed && !episode.is_broken).sort((a, b) => a.position - b.position);
+  const toWatch = open.filter((episode) => !episode.watched);
+  const touchedAt = (episode: T) => (episode.updated_at ? Date.parse(episode.updated_at) : 0);
+  const last = toWatch.filter((episode) => episode.updated_at).sort((a, b) => touchedAt(b) - touchedAt(a))[0];
+  return last ?? toWatch[0] ?? open[0] ?? null;
 }
 
 export type ExamStatus =
