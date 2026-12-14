@@ -7,6 +7,9 @@ import {
   pendingKey,
   progressError,
   progressSchema,
+  REPORT_REASONS,
+  reportErrorMessage,
+  reportSchema,
   resumePoint,
   shouldSendPending,
   watchedPct,
@@ -157,5 +160,28 @@ describe("erro ao salvar o progresso", () => {
   it("a fila do aparelho fica quando dá para tentar de novo e sai quando o pedido nunca vai passar", () => {
     expect([401, 429, 500, 503].map(keepPendingAfter)).toEqual([true, true, true, true]);
     expect([400, 403, 404].map(keepPendingAfter)).toEqual([false, false, false]);
+  });
+});
+
+describe("aviso de vídeo que não abre", () => {
+  it("aceita os motivos do painel, com detalhe opcional sem espaços nas pontas", () => {
+    expect(reportSchema.shape.reason.options).toEqual(Object.keys(REPORT_REASONS));
+    expect(reportSchema.parse({ reason: "private", details: "  Aparece como privado.  " })).toEqual({
+      reason: "private",
+      details: "Aparece como privado.",
+    });
+    expect(reportSchema.parse({ reason: "other", details: "" }).details).toBe("");
+  });
+
+  it("recusa motivo fora da lista e detalhe com mais de 500 caracteres (contados sem as pontas)", () => {
+    expect(reportSchema.safeParse({ reason: "spam", details: "" }).success).toBe(false);
+    expect(reportSchema.safeParse({ reason: "broken", details: "a".repeat(501) }).success).toBe(false);
+    expect(reportSchema.safeParse({ reason: "broken", details: ` ${"a".repeat(500)} ` }).success).toBe(true);
+  });
+
+  it("traduz o erro do banco: aviso repetido, episódio que o aluno não vê e o resto", () => {
+    expect(reportErrorMessage({ code: "23505" })).toBe("Você já avisou sobre este vídeo. Estamos conferindo.");
+    expect(reportErrorMessage({ code: "42501" })).toBe("Esse episódio não está disponível.");
+    expect(reportErrorMessage({ code: "XX000" })).toBe("Não deu para enviar o aviso. Tente de novo em instantes.");
   });
 });

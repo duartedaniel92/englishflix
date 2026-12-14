@@ -108,3 +108,26 @@ export function progressError(error: { code?: string; message?: string }): Failu
 
 /** Depois de um erro, a fila do aparelho fica se der para tentar de novo (sessão, limite, servidor fora). */
 export const keepPendingAfter = (status: number) => status === 401 || status === 429 || status >= 500;
+
+/** Motivos que o aluno escolhe ao avisar que o vídeo não abre (check da tabela video_reports). */
+export const REPORT_REASONS: Record<string, string> = {
+  broken: "Não toca",
+  private: "Ficou privado",
+  removed: "Foi removido",
+  other: "Outro motivo",
+};
+
+export const reportSchema = z.object({
+  reason: z.enum(["broken", "private", "removed", "other"]),
+  details: z.string().trim().max(500),
+});
+
+export const REPORT_INVALID = "Escolha o que aconteceu. Os detalhes vão até 500 caracteres.";
+export const EPISODE_UNAVAILABLE = "Esse episódio não está disponível.";
+
+/** Erro do insert em video_reports: um aviso aberto por aluno e episódio (23505); o RLS barra episódio que ele não vê (42501). */
+export function reportErrorMessage(error: { code?: string }): string {
+  if (error.code === "23505") return "Você já avisou sobre este vídeo. Estamos conferindo.";
+  if (error.code === "42501") return EPISODE_UNAVAILABLE;
+  return "Não deu para enviar o aviso. Tente de novo em instantes.";
+}

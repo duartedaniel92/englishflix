@@ -3,8 +3,8 @@ import Link from "next/link";
 import { closeReport, setEpisodeBroken } from "@/app/admin/actions";
 import { AdminForm } from "@/components/admin-forms";
 import { must } from "@/lib/admin-data";
-import { REPORT_REASONS } from "@/lib/admin-rules";
 import { requireAdmin } from "@/lib/auth";
+import { REPORT_REASONS } from "@/lib/player-rules";
 
 export const metadata: Metadata = { title: "Denúncias — Admin" };
 

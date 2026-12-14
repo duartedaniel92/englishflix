@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EpisodePlayer } from "@/components/episode-player";
 import { LinkPending } from "@/components/link-pending";
+import { ReportVideo } from "@/components/report-video";
 import { requireSession } from "@/lib/auth";
 import { loadEpisode, type EpisodeView } from "@/lib/catalog-data";
 import { formatDuration } from "@/lib/format";
@@ -77,6 +78,8 @@ export default async function EpisodePage(props: Props) {
           <LinkPending />
         </Link>
       )}
+      {/* Vídeo já marcado como quebrado não precisa de aviso; temporada bloqueada nem mostra o vídeo. */}
+      {!locked && !episode.is_broken && <ReportVideo key={episode.id} episodeId={episode.id} />}
     </main>
   );
 }

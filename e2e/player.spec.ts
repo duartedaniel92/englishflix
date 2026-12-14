@@ -84,3 +84,33 @@ test("o player abre no ponto salvo, sem nada barrado pela CSP", async ({ page })
   });
   expect(blocked).toEqual([]);
 });
+
+test("o aluno avisa que o vídeo não abre, uma vez só", async ({ page }) => {
+  const bia = await student("Bia");
+  await signIn(page, bia);
+  await page.goto(`/episodios/${seed.conta}`);
+
+  const form = page.getByRole("form", { name: "Avisar que o vídeo não abre" });
+  const report = async () => {
+    await page.getByText("O vídeo não abre? Avise a gente").click();
+    await form.getByRole("group", { name: "O que aconteceu?" }).getByLabel("Ficou privado").check();
+    await form.getByLabel("Detalhes (opcional)").fill("Aparece como vídeo privado.");
+    await form.getByRole("button", { name: "Enviar aviso" }).click();
+  };
+  await report();
+  await expect(form.getByRole("status")).toHaveText("Obrigado! Vamos conferir o vídeo.");
+
+  // De novo depois de recarregar: o banco guarda um aviso aberto por aluno e episódio, e o formulário não perde o que ela escreveu.
+  await page.reload();
+  await report();
+  await expect(form.getByRole("alert")).toHaveText("Você já avisou sobre este vídeo. Estamos conferindo.");
+  await expect(form.getByLabel("Ficou privado")).toBeChecked();
+  await expect(form.getByLabel("Detalhes (opcional)")).toHaveValue("Aparece como vídeo privado.");
+
+  // Resolvido, o aviso sai da fila do painel, que o teste do admin também lê.
+  await serviceApi()
+    .from("video_reports")
+    .update({ status: "resolved", resolved_at: new Date().toISOString() })
+    .eq("user_id", bia.id)
+    .throwOnError();
+});
