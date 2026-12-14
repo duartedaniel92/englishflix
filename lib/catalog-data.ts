@@ -160,3 +160,26 @@ export const loadEpisode = cache(async (supabase: Client, id: string) => {
 });
 
 export type EpisodeView = NonNullable<Awaited<ReturnType<typeof loadEpisode>>>;
+
+/** Episódio do card do Continuar assistindo: o número na lista publicada da temporada e onde o aluno parou. */
+export interface ContinueTarget {
+  id: string;
+  number: number;
+  title: string;
+  position_s: number;
+}
+
+/**
+ * Fileira do Continuar assistindo com o episódio de cada temporada, para o card levar direto a ele. Uma leitura de
+ * episódios para a fileira inteira, não uma por card.
+ */
+export async function loadContinueWatching(supabase: Client) {
+  const seasons = await loadSeasonList(supabase, "continue_watching");
+  const episodes = seasons.length ? await loadEpisodes(supabase, seasons.map(({ id }) => id)) : [];
+  return seasons.map((season) => {
+    const own = episodes.filter((episode) => episode.season_id === season.id);
+    const target = continueEpisode(own);
+    const episode: ContinueTarget | null = target && { id: target.id, number: own.indexOf(target) + 1, title: target.title, position_s: target.position_s };
+    return { ...season, episode };
+  });
+}

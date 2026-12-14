@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EpisodePlayer } from "@/components/episode-player";
+import { LinkPending } from "@/components/link-pending";
 import { requireSession } from "@/lib/auth";
 import { loadEpisode, type EpisodeView } from "@/lib/catalog-data";
 import { formatDuration } from "@/lib/format";
@@ -29,8 +30,9 @@ export default async function EpisodePage(props: Props) {
   return (
     <main className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-6 sm:px-6">
       <div className="grid gap-1">
-        <Link href={`/temporadas/${season.id}`} prefetch={false} className="-mx-2.5 justify-self-start px-2.5 py-3 text-sm underline wrap-anywhere">
+        <Link href={`/temporadas/${season.id}`} prefetch={false} className="relative -mx-2.5 justify-self-start px-2.5 py-3 text-sm underline wrap-anywhere">
           {season.title}
+          <LinkPending />
         </Link>
         <p className="text-sm opacity-70">{`Episódio ${number} de ${total}`}</p>
         <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{episode.title}</h1>
@@ -45,8 +47,9 @@ export default async function EpisodePage(props: Props) {
       {locked ? (
         <div className="grid gap-1">
           <p>Este episódio é de uma temporada bloqueada.</p>
-          <Link href={`/temporadas/${season.id}`} prefetch={false} className="-mx-2.5 justify-self-start px-2.5 py-3 underline">
+          <Link href={`/temporadas/${season.id}`} prefetch={false} className="relative -mx-2.5 justify-self-start px-2.5 py-3 underline">
             Ver o que falta
+            <LinkPending />
           </Link>
         </div>
       ) : episode.is_broken ? (
@@ -69,8 +72,9 @@ export default async function EpisodePage(props: Props) {
         />
       )}
       {!locked && next && (
-        <Link href={`/episodios/${next.id}`} prefetch={false} className="-mx-2.5 justify-self-start px-2.5 py-3 font-medium underline wrap-anywhere">
-          Próximo: {next.title}
+        <Link href={`/episodios/${next.id}`} prefetch={false} className="relative -mx-2.5 justify-self-start px-2.5 py-3 font-medium underline wrap-anywhere">
+          {`Próximo: ${next.title}`}
+          <LinkPending />
         </Link>
       )}
     </main>
