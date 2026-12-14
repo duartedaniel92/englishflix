@@ -5,6 +5,8 @@ import { publicEnv } from "@/lib/env";
 const TURNSTILE = "https://challenges.cloudflare.com";
 // Miniaturas dos vídeos (servidas pelo YouTube; o endereço vem da YouTube Data API).
 const YOUTUBE_THUMBNAILS = "https://i.ytimg.com";
+// Player oficial no modo sem cookies (ADR 0006). O script da IFrame API não precisa de origem: entra pelo 'strict-dynamic'.
+const YOUTUBE_PLAYER = "https://www.youtube-nocookie.com";
 
 /** CSP com nonce em toda página e renovação da sessão do Supabase antes de a página ler os cookies. */
 export async function proxy(request: NextRequest) {
@@ -17,7 +19,7 @@ export async function proxy(request: NextRequest) {
     `style-src 'self' 'nonce-${nonce}'`,
     `img-src 'self' blob: data: ${YOUTUBE_THUMBNAILS}`,
     "font-src 'self'",
-    `frame-src ${TURNSTILE}`,
+    `frame-src ${TURNSTILE} ${YOUTUBE_PLAYER}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
