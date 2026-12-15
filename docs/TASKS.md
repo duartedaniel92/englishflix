@@ -17,7 +17,7 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | A fazer |
 | 7 | Provas e desbloqueio: nivelamento, prova, espera, liberação | Aluno não lê gabarito nem pula temporada (testado) | A fazer |
 | 8 | Engajamento: streak, meta, XP, medalhas, certificado PDF | Certificado verificável por código | A fazer |
-| 9 | Endurecimento e lançamento: segurança, a11y, Web Vitals, backups, privacidade | Go/no-go documentado | A fazer |
+| 9 | Endurecimento e lançamento: segurança, a11y, Web Vitals, backups, privacidade | Go/no-go documentado | A fazer. O keepalive do Supabase foi antecipado em 15/12 (`keepalive.yml`) |
 
 ## Fase 0 — tarefas
 
@@ -138,3 +138,4 @@ Plano aprovado pelo autor em 13/12, sem migration: o banco da Fase 1 já grava a
 - 13/12/2026: plano da Fase 5 aprovado, a partir da `main`. A branch de nuvem serviu de rascunho: a rota do episódio, a lista de comportamentos do player e a denúncia.
 - 13 e 14/12/2026: Fase 5 implementada na `feat/fase-5-player`, um commit por tarefa (F5.1 a F5.6), com teste primeiro. Aceite no E2E a 360 px, contra o build de produção e um Supabase imitado: player 7 de 7, catálogo 3 de 3 e home 1 de 1. O fluxo completo do painel passou só com espera longa, com a CPU da máquina em 100%, e a spec da conta só roda no CI. Telas e revisão da branch feitas por quem escreveu o código: um achado importante (foco invisível na capa do player), corrigido com teste vermelho antes; quatro menores ficaram com o autor (ver MEMORY).
 - 15/12/2026: [PR #15](https://github.com/duartedaniel92/englishflix/pull/15) aberta e mesclada com o ok do autor (`5664b3c`). CI verde na PR em todos os jobs, com o E2E 15 de 15 contra o Supabase real: player 7, catálogo 3, painel 3 (com o fluxo completo), conta 1 e home 1. Na `main`, o `deploy-banco` falhou ao conectar (`tenant/user not found`): o projeto de dev estava pausado por inatividade, pela segunda vez (a primeira foi em 06/12), e a prévia e a produção ficaram sem banco até a reativação. Reativado pelo conector do Supabase (uns 4 minutos), o job passou na segunda tentativa: banco em dia, sem migration nesta fase, e advisors sem alerta. **Fase 5 concluída**.
+- 15/12/2026: keepalive do Supabase antecipado da Fase 9, com o ok do autor. O workflow `keepalive.yml` faz três leituras no banco do projeto de dev duas vezes por dia (6h17 e 18h17 de Brasília), com o mesmo segredo do `deploy-banco`. Motivo: pela documentação do Supabase, o projeto gratuito pausa com pouca atividade no banco em 7 dias, e a prévia e a produção usam esse projeto. A conferência é uma rodada manual depois do merge.
