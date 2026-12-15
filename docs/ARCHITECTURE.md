@@ -81,6 +81,18 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 
 As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. Paginar por cursor quando uma delas passar disso (marcado com `shortcut:` no código).
 
+## Player e progresso (implementado, Fase 5)
+
+- **Página do episódio:** `/episodios/[id]` (`app/episodios/[id]/page.tsx`). Rascunho, id malformado ou temporada fora do ar dão 404; temporada bloqueada mostra o episódio sem player, com o link "Ver o que falta"; vídeo marcado como quebrado mostra só o aviso. O `loadEpisode` (`lib/catalog-data.ts`) usa o `cache` do React: o título da aba e a página fazem a mesma leitura.
+- **Player:** `components/episode-player.tsx`, componente de cliente atrás de uma capa (miniatura e "Assistir" ou "Continuar de m:ss"). A IFrame API oficial só carrega no toque, e o vídeo abre em `https://www.youtube-nocookie.com` com o `start` e o `end` do trecho. Os tipos da API são declarados à mão, sem dependência nova. Ao abrir, o foco vai para o player ([ADR 0006](adr/0006-player-do-youtube.md)).
+- **Progresso:** Route Handler `POST /episodios/[id]/progresso`, não Server Action, porque o `sendBeacon` só faz um POST simples. A rota confere a origem do pedido (CSRF: `Origin` igual ao host, ou `Sec-Fetch-Site: same-origin`), valida id e corpo com zod, exige sessão e chama o `record_progress`, que confere de novo se o episódio está liberado e limita o assistido pelo tempo real. Erros no formato `{ code, message }`, em PT-BR.
+- **Quando salva:** `fetch` com `keepalive` a cada 10 s tocando, ao pausar, ao terminar e ao sair do episódio pelo app (a saída do componente); `sendBeacon` ao esconder ou fechar a página. Só depois que o vídeo tocou nesta visita, para abrir e sair não apagar a posição. A posição conta em segundos desde o começo do trecho.
+- **Fila no aparelho:** cada envio fica antes no `localStorage` (`englishflix:progresso:{id}`), com a hora do aparelho, e sai quando o servidor confirma ou recusa de vez. Ao abrir o episódio, sobe se for mais nova que o `updated_at` do banco; o evento `online` reenvia. Sessão expirada (401), limite (429) e erro do servidor (5xx) mantêm a fila. Sem `localStorage`, o progresso segue só pela rede. Regras puras e testadas em `lib/player-rules.ts`.
+- **Continuar:** o `continueEpisode` (`lib/catalog-rules.ts`) escolhe o episódio tocado por último que ainda falta ver; senão, o primeiro com o vídeo a ver; senão, o primeiro não concluído. Nunca um vídeo fora do ar. O Continuar assistindo da home leva direto ao episódio (`loadContinueWatching`, uma leitura de episódios para a fileira inteira).
+- **Denúncia do aluno:** `reportVideo` (`app/actions/episode.ts`) valida com zod, usa o rate limit do login e grava em `video_reports`; o RLS barra episódio que o aluno não vê, e o índice permite uma denúncia aberta por aluno e episódio.
+- **CSP:** o `frame-src` ganha o `youtube-nocookie.com`. O script da IFrame API não entra na lista: é inserido por código com nonce e passa pelo `'strict-dynamic'`.
+- **Links:** os links sem prefetch levam o `LinkPending` (`useLinkStatus`), uma barra fina que só muda de opacidade enquanto a próxima página carrega.
+
 ## Catálogo do aluno (implementado, Fase 4)
 
 - **Banco:** a view `season_cards` (`security_invoker`) dá uma linha por temporada publicada, com a capa, o nível, as categorias e o estado de quem consulta. Ela filtra a publicada e o próprio aluno por conta própria, porque o admin lê rascunhos pelo RLS e as funções `SECURITY DEFINER` leem a view sem ele. As fileiras e a busca devolvem linhas dessa view.

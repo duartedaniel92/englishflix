@@ -1,6 +1,6 @@
 # TASKS — EnglishFlix
 
-Status: Fases 0 a 4 concluídas (falta só a F3.11, do autor). Fase 5 em andamento, com o plano aprovado em 13/12. Atualização: 13/12/2026.
+Status: Fases 0 a 4 concluídas (falta só a F3.11, do autor). Fase 5 com o código pronto na branch `feat/fase-5-player`, à espera do ok do autor para push e PR. Atualização: 14/12/2026.
 
 Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detalhado de cada fase é aprovado pelo autor antes de codar (prompt mestre §11.1).
 
@@ -13,7 +13,7 @@ Esforço P/M/G não é prazo. Concluir só com evidência de aceite. Plano detal
 | 2 | Auth e conta: cadastro, login, recuperação, verificação, termos, Turnstile, rate limit | E2E do cadastro até a home | Concluída em 30/11: [PR #7](https://github.com/duartedaniel92/englishflix/pull/7) mesclada (`719835c`), CI da `main` verde e o `deploy-banco` aplicou a `exam_xp`; cadastro real no preview (F2.8) |
 | 3 | Admin: níveis, categorias, temporadas, episódios (YouTube), questões, vocabulário | Publicar uma temporada completa só pelo painel | Concluída em 06/12: [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada (`d844ecd`), CI da `main` verde e o `deploy-banco` aplicou a `admin`. Falta a F3.11 (autor) |
 | 4 | Catálogo: home com fileiras, busca, detalhe, minha lista, populares, lançamentos | Todas as listas do material original funcionando | Concluída em 10/12: [PR #11](https://github.com/duartedaniel92/englishflix/pull/11) mesclada (`00c764c`), CI da `main` verde, com o E2E do aceite contra o Supabase real, e o `deploy-banco` aplicou a `catalog_lists` e a `catalog_search` |
-| 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | Em andamento: plano aprovado em 13/12, branch `feat/fase-5-player` |
+| 5 | Player e progresso: facade, posição salva, continuar assistindo | Retomar no mesmo ponto em outro dispositivo | Código pronto em 14/12 na branch `feat/fase-5-player`, com o aceite provado no E2E (o aparelho B retoma em 1:35); falta push, PR, CI e merge, com o ok do autor |
 | 6 | Tarefas: quiz, flashcards SM-2, shadowing, escrita | Episódio só conclui com as tarefas obrigatórias | A fazer |
 | 7 | Provas e desbloqueio: nivelamento, prova, espera, liberação | Aluno não lê gabarito nem pula temporada (testado) | A fazer |
 | 8 | Engajamento: streak, meta, XP, medalhas, certificado PDF | Certificado verificável por código | A fazer |
@@ -104,19 +104,19 @@ Plano aprovado pelo autor em 13/12, sem migration: o banco da Fase 1 já grava a
 
 | ID | Objetivo | Esforço | Depende de | Status | Aceite e validação |
 | --- | --- | --- | --- | --- | --- |
-| F5.1 | Regras do player, teste primeiro: posição no trecho, retomada, quanto assistiu, fila sem rede e qual episódio continuar | M | — | A fazer | Unitários vermelhos antes e verdes depois |
-| F5.2 | Rota que salva o progresso (`POST /episodios/[id]/progresso`): confere a origem, valida com zod, chama o `record_progress` e responde erro como `{ code, message }` | M | F5.1 | A fazer | Unitários da validação e dos erros; o caminho inteiro no E2E da F5.6 |
-| F5.3 | Página do episódio e player: facade, API oficial do YouTube com o vídeo do `youtube-nocookie.com`, salvar a cada 10 s, ao pausar, ao terminar e ao sair (envio de saída), fila no aparelho sem rede; CSP e [ADR 0006](adr/0006-player-do-youtube.md) | G | F5.2 | A fazer | E2E da F5.6; o player real só na prévia, depois da F3.11 |
-| F5.4 | Temporada e home: episódio com link, botão "Continuar", "Vídeo assistido", Continuar assistindo por episódio e sinal de que está abrindo ao tocar | M | F5.1 | A fazer | E2E da F5.6 |
-| F5.5 | Denúncia de vídeo pelo aluno, com o mesmo limite do login | P | F5.3 | A fazer | E2E: o aluno avisa uma vez, e na segunda a tela diz que ele já avisou |
-| F5.6 | E2E do aceite a 360 px: dois aparelhos, sem rede e de volta, denúncia e nada barrado pela CSP | M | F5.3 a F5.5 | A fazer | O aparelho A fecha o episódio em 1:35, e o B retoma em 1:35 |
-| F5.7 | Fechamento: docs, Ruflo, revisão, PR e merge com o ok do autor | P | F5.1 a F5.6 | A fazer | CI verde |
+| F5.1 | Regras do player, teste primeiro: posição no trecho, retomada, quanto assistiu, fila sem rede e qual episódio continuar | M | — | Concluída | 13/12 (`8638352`): unitários vermelhos antes e verdes depois. A posição fica no trecho, a retomada recomeça do início faltando 10 s ou menos, e a fila só reenvia se for mais nova que o banco (relógio diferente, no pior caso, reenvia uma posição já salva) |
+| F5.2 | Rota que salva o progresso (`POST /episodios/[id]/progresso`): confere a origem, valida com zod, chama o `record_progress` e responde erro como `{ code, message }` | M | F5.1 | Concluída | 13/12 (`7fe34c6`): unitários da validação, da origem e dos erros; a sessão expirada (401) não apaga a fila. No E2E, a rota recusa outro site (403) e pedido sem sessão (401) |
+| F5.3 | Página do episódio e player: facade, API oficial do YouTube com o vídeo do `youtube-nocookie.com`, salvar a cada 10 s, ao pausar, ao terminar e ao sair (envio de saída), fila no aparelho sem rede; CSP e [ADR 0006](adr/0006-player-do-youtube.md) | G | F5.2 | Concluída | 13/12 (`87d29f2`): E2E da F5.6. Sem o `youtube-nocookie.com` no `frame-src`, a CSP barrou o player (vermelho antes). O player real só na prévia, depois da F3.11 |
+| F5.4 | Temporada e home: episódio com link, botão "Continuar", "Vídeo assistido", Continuar assistindo por episódio e sinal de que está abrindo ao tocar | M | F5.1 | Concluída | 13/12 (`bdb0f0a`): o E2E do catálogo confere o card "Ep. 2 · Parou em 1:15" e o link direto para o episódio (vermelho antes: o card ia para a temporada) |
+| F5.5 | Denúncia de vídeo pelo aluno, com o mesmo limite do login | P | F5.3 | Concluída | 13/12 (`665a38b`): no E2E, o aluno avisa uma vez, e na segunda a tela diz que ele já avisou (o índice do banco barra o segundo aviso aberto), com a escolha e o texto mantidos |
+| F5.6 | E2E do aceite a 360 px: dois aparelhos, sem rede e de volta, denúncia e nada barrado pela CSP | M | F5.3 a F5.5 | Concluída | 14/12 (`6bff805`): `e2e/player.spec.ts` com 7 de 7 contra o build de produção e um Supabase imitado. O aparelho A fecha o episódio em 1:35, e o B retoma em 1:35; sem rede, o progresso espera no aparelho e sobe quando a rede volta; o Próximo salva onde parou |
+| F5.7 | Fechamento: docs, Ruflo, revisão, PR e merge com o ok do autor | P | F5.1 a F5.6 | Em andamento | 14/12: `npm run check` verde (lint, tipos e 196 testes unitários e de banco). Ruflo 3.85.6 sem achado novo de segurança; o aninhamento de 7 níveis no player fica ([relatório](reviews/2026-12-14-ruflo-fase5.txt)). Telas a 360 e 1280 px e revisão da branch por quem escreveu o código: um achado importante corrigido (`2855d09`, teste vermelho antes) e quatro menores com o autor. Falta PR, CI verde e merge, com o ok do autor |
 
 ## Bloqueios
 
 | Bloqueio | Quem resolve | Próximo passo |
 | --- | --- | --- |
-| Disco C: com 2,1 GB livres e RAM com 0,2 a 0,5 GB livres em 10/12 (eram 4,8 GB de disco em 02/12 e 9,1 GB em 30/11) | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB em 02/12; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB) |
+| Disco C: com 4,4 GB livres e RAM com 0,4 GB livre em 14/12 (eram 2,1 GB de disco em 10/12, 4,8 GB em 02/12 e 9,1 GB em 30/11). Com a CPU em 100%, o E2E local só passa com espera longa | Autor | Depois de reiniciar o PC e antes de abrir o VS Code, rodar `uv cache clean` (5,8 GB em 02/12; o `chroma-mcp` do serviço do claude-mem prende o cache enquanto roda). Revisar o pacote global `omniroute` (2,65 GB) e a pasta `C:\Drivers` (2 GB) |
 
 ## Evidências e histórico
 
@@ -135,3 +135,5 @@ Plano aprovado pelo autor em 13/12, sem migration: o banco da Fase 1 já grava a
 - 06/12/2026: plano da Fase 4 aprovado. [PR #8](https://github.com/duartedaniel92/englishflix/pull/8) mesclada (`d844ecd`); o `deploy-banco` falhou na primeira tentativa, com o projeto de dev pausado por inatividade; reativado, passou na segunda, e o CI da `main` ficou verde nos cinco jobs. **Fase 3 concluída**, menos a F3.11. F4.1, F4.3 e F4.4 no mesmo dia.
 - 09 e 10/12/2026: F4.2, F4.5 a F4.8 e a conferência das telas a 360 e 1280 px. Achados e corrigidos antes do commit: formulário da busca escondido sem JavaScript; 3 leituras no banco por card visível, só pelo prefetch; um erro de CSP por imagem; alvos de toque com menos de 44 px; a spec do catálogo quebrando a do painel pelo banco compartilhado.
 - 10/12/2026: [PR #11](https://github.com/duartedaniel92/englishflix/pull/11) aberta e mesclada com o ok do autor. Na primeira rodada do CI, o job do E2E caiu ao subir o Supabase (porta 54322 ocupada no runner), antes de qualquer teste; repetido sem mudança, passou. Na `main`, o `deploy-banco` terminou 2 minutos e meio depois do merge. **Fase 4 concluída**.
+- 13/12/2026: plano da Fase 5 aprovado, a partir da `main`. A branch de nuvem serviu de rascunho: a rota do episódio, a lista de comportamentos do player e a denúncia.
+- 13 e 14/12/2026: Fase 5 implementada na `feat/fase-5-player`, um commit por tarefa (F5.1 a F5.6), com teste primeiro. Aceite no E2E a 360 px, contra o build de produção e um Supabase imitado: player 7 de 7, catálogo 3 de 3 e home 1 de 1. O fluxo completo do painel passou só com espera longa, com a CPU da máquina em 100%, e a spec da conta só roda no CI. Telas e revisão da branch feitas por quem escreveu o código: um achado importante (foco invisível na capa do player), corrigido com teste vermelho antes; quatro menores ficaram com o autor (ver MEMORY).
