@@ -1,0 +1,32 @@
+name: Keepalive do Supabase
+
+# O plano gratuito pausa o projeto sem atividade suficiente no banco em 7 dias;
+# a prévia e a produção usam esse projeto. Duas rodadas por dia, com leituras reais.
+on:
+  schedule:
+    - cron: "17 9,21 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keepalive:
+    name: Consulta o banco do projeto de dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Mesmo segredo do deploy-banco: URI do session pooler (IPv4).
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Confere o segredo
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Cadastre o segredo SUPABASE_DB_URL (URI do session pooler) no GitHub."
+            exit 1
+          fi
+      - name: Leituras no banco
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -c "select count(*) from public.levels"
+          -c "select count(*) from public.seasons"
+          -c "select count(*) from public.episodes"

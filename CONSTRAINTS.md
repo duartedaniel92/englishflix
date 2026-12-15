@@ -1,6 +1,6 @@
 # Constraints — EnglishFlix
 
-Última revisão: 27/11/2026. Origem: prompt mestre (§2, §7, §8, §11) e regras comuns do portfólio (§5, §6). Cada número tem o motivo ao lado; um limite sem motivo acaba apagado pela próxima pessoa que esbarrar nele.
+Última revisão: 15/12/2026. Origem: prompt mestre (§2, §7, §8, §11) e regras comuns do portfólio (§5, §6). Cada número tem o motivo ao lado; um limite sem motivo acaba apagado pela próxima pessoa que esbarrar nele.
 
 Regra de ouro (prompt §11.3): **nunca afrouxar este arquivo para uma mudança passar.** Sem `@ts-ignore`, sem pular teste, sem baixar limite. Se não der, pare e pergunte. Mudança aqui vai em commit próprio, com o motivo.
 
@@ -49,7 +49,7 @@ Sem número de cobertura (regras comuns §6: cobrir os caminhos que importam, n�
 | Recurso | Limite | Consequência no código |
 | --- | --- | --- |
 | YouTube Data API v3 | Cota diária padrão de 10.000 unidades; `videos.list` custa 1 | Guardar metadados no banco; revalidar em lote (até 50 IDs por chamada) |
-| Supabase (plano gratuito) | Pausa após inatividade; sem recuperação pontual | Keepalive diário; `pg_dump` agendado (Fase 9) |
+| Supabase (plano gratuito) | Pausa com pouca atividade no banco em 7 dias; sem recuperação pontual | Keepalive duas vezes por dia (`.github/workflows/keepalive.yml`, desde 15/12); `pg_dump` agendado (Fase 9) |
 | Supabase Auth (remetente padrão) | Limite baixo de e-mails por hora | SMTP próprio (ex.: Resend) antes do lançamento |
 | Vercel Hobby | Uso não comercial | Migrar de plano se houver receita |
 | Upstash, Turnstile (planos gratuitos) | Cotas mensais | Rate limit só nas rotas sensíveis (prompt §8) |

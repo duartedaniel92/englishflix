@@ -132,4 +132,4 @@ As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. 
 | Preview | Vercel, um deploy por PR | Fase 0 |
 | Produção | Vercel + projeto Supabase gratuito | Planejado |
 | Backup | `pg_dump` agendado via GitHub Action para armazenamento privado | Planejado (Fase 9) |
-| Keepalive | Cron diário para o Supabase gratuito não pausar | Planejado (quando houver projeto remoto) |
+| Keepalive | Workflow agendado `keepalive.yml`: três leituras no banco do projeto de dev, duas vezes por dia, com o mesmo segredo do `deploy-banco`, para o Supabase gratuito não pausar | Implementado em 15/12 (antecipado da Fase 9) |
