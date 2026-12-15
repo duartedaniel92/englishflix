@@ -59,7 +59,7 @@ async function Progress({ season }: { season: Season }) {
     <>
       <SeasonStatus state={season.state} progress={progress} />
       <ExamCard exam={progress.exam} passScore={season.exam_pass_score} />
-      <EpisodeList episodes={progress.episodes} />
+      <EpisodeList episodes={progress.episodes} playable={season.state !== "locked"} />
     </>
   );
 }

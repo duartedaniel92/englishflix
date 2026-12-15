@@ -2,7 +2,7 @@
 
 Plataforma **gratuita** para aprender inglês do **B1 ao C2** com vídeos reais do YouTube, organizados como um catálogo de streaming. Cada temporada é um bloco de episódios (vídeo + tarefas de output); a prova no fim da temporada libera a próxima.
 
-> Status: **Fase 4 — catálogo do aluno**. Já existem: cadastro e conta, painel para montar as temporadas, catálogo com busca e Minha lista, e as regras de progresso, prova e desbloqueio no banco, com testes. O player, as tarefas e a tela da prova vêm nas Fases 5 a 7. Roteiro em [docs/TASKS.md](docs/TASKS.md).
+> Status: **Fase 5 — player e progresso**. Já existem: cadastro e conta, painel para montar as temporadas, catálogo com busca e Minha lista, o player oficial do YouTube com o progresso salvo sozinho (retoma no mesmo ponto em outro aparelho, inclusive depois de ficar sem rede), o Continuar assistindo e as regras de progresso, prova e desbloqueio no banco, com testes. As tarefas e a tela da prova vêm nas Fases 6 e 7. Roteiro em [docs/TASKS.md](docs/TASKS.md).
 
 ## A parte difícil
 

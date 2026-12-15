@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
+import { LinkPending } from "@/components/link-pending";
 import { Thumbnail } from "@/components/thumbnail";
+import type { ContinueTarget } from "@/lib/catalog-data";
 import { ROW_LIMIT, SEASON_STATE_LABELS, type SeasonCardData } from "@/lib/catalog-rules";
+import { formatDuration } from "@/lib/format";
 
 /** Títulos fixos das fileiras da home, na ordem do plano; depois deles, uma fileira por categoria, com o nome dela. */
 export const ROW_TITLES = {
@@ -13,22 +16,28 @@ export const ROW_TITLES = {
   myList: "Minha lista",
 } as const;
 
-/** Card da temporada: capa, título, nível e a marca de bloqueada ou concluída; leva ao detalhe. */
-export function SeasonCard({ season }: { season: SeasonCardData }) {
+/** No Continuar assistindo, o card traz o episódio onde o aluno está e leva direto a ele. */
+type CardSeason = SeasonCardData & { episode?: ContinueTarget | null };
+
+function cardDetail({ episode, level_code, state }: CardSeason): string {
+  if (episode) return `Ep. ${episode.number} · ${episode.position_s > 0 ? `Parou em ${formatDuration(episode.position_s)}` : "Começar"}`;
+  return state === "unlocked" ? level_code : `${level_code} · ${SEASON_STATE_LABELS[state]}`;
+}
+
+/** Card da temporada: capa, título, nível e a marca de bloqueada ou concluída; leva ao detalhe (ou ao episódio). */
+export function SeasonCard({ season }: { season: CardSeason }) {
   return (
     // Sem prefetch: cada card à vista custaria 3 leituras no banco só para trazer o título da página, que o clique busca de novo.
     // O contorno do foco fica por dentro: na fileira, o que passa da borda some na área de rolagem.
     <Link
-      href={`/temporadas/${season.id}`}
+      href={season.episode ? `/episodios/${season.episode.id}` : `/temporadas/${season.id}`}
       prefetch={false}
-      className="grid gap-1.5 rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      className="relative grid gap-1.5 rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <Thumbnail src={season.cover} />
       <span className="line-clamp-2 text-sm font-medium">{season.title}</span>
-      <span className="text-xs opacity-70">
-        {season.level_code}
-        {season.state !== "unlocked" && ` · ${SEASON_STATE_LABELS[season.state]}`}
-      </span>
+      <span className="text-xs opacity-70">{cardDetail(season)}</span>
+      <LinkPending />
     </Link>
   );
 }
@@ -38,7 +47,7 @@ export function SeasonCard({ season }: { season: SeasonCardData }) {
  * que, num grid ou flex, a seção cresça até a largura de todos os cards. Vazia, some, a não ser que venha
  * `empty` para mostrar no lugar dos cards.
  */
-export function SeasonRow({ title, seasons, empty }: { title: string; seasons: SeasonCardData[]; empty?: ReactNode }) {
+export function SeasonRow({ title, seasons, empty }: { title: string; seasons: CardSeason[]; empty?: ReactNode }) {
   const id = useId();
   if (!seasons.length && !empty) return null;
   return (

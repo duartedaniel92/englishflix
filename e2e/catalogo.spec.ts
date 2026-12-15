@@ -126,17 +126,27 @@ test("aluno acha, guarda e acompanha as temporadas", async ({ page, browser }) =
     expect(await scrollsSideways(page)).toBe(false);
   });
 
-  await test.step("a temporada mostra o progresso, o próximo episódio e o que falta para a prova", async () => {
-    await card(row(page, "Continuar assistindo"), cafe).click();
+  await test.step("o Continuar assistindo leva direto ao episódio onde a aluna parou", async () => {
+    const continuar = card(row(page, "Continuar assistindo"), cafe);
+    await expect(continuar).toContainText("Ep. 2 · Parou em 1:15");
+    await continuar.click();
+    await expect(page).toHaveURL(`/episodios/${conversa}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Small talk" })).toBeVisible();
+    await page.goBack();
+  });
+
+  await test.step("a temporada mostra o progresso, o episódio para continuar e o que falta para a prova", async () => {
+    await card(row(page, "Em destaque"), cafe).click();
     await expect(page.getByRole("heading", { level: 1, name: cafe.title })).toBeVisible();
     await expect(page).toHaveTitle(`${cafe.title} — EnglishFlix`);
     await expect(page.getByText("Episódios concluídos: 1 de 2.")).toBeVisible();
-    await expect(page.getByText("Próximo: Small talk")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Continuar: Small talk" })).toHaveAttribute("href", `/episodios/${conversa}`);
     await expect(row(page, "Prova")).toContainText("Abre com 80% dos episódios concluídos: falta 1.");
     const episodes = row(page, "Episódios").getByRole("listitem");
     await expect(episodes).toHaveCount(2);
     await expect(episodes.nth(0)).toContainText("Concluído");
     await expect(episodes.nth(1)).toContainText("Parou em 1:15");
+    await expect(episodes.nth(0).getByRole("link", { name: "1. Ordering coffee" })).toHaveAttribute("href", `/episodios/${pedido}`);
     expect(await scrollsSideways(page)).toBe(false);
   });
 
@@ -196,6 +206,9 @@ test("aluno acha, guarda e acompanha as temporadas", async ({ page, browser }) =
     await page.goto(`/temporadas/${entrevista.id}`);
     await expect(page.getByText("Temporada bloqueada.")).toBeVisible();
     await expect(page.getByText("Episódios concluídos lá: 1 de 2.")).toBeVisible();
+    // Bloqueada: os episódios aparecem, mas ainda não abrem.
+    await expect(row(page, "Episódios").getByText("1. Tell me about yourself")).toBeVisible();
+    await expect(row(page, "Episódios").getByRole("link", { name: /Tell me about yourself/ })).toHaveCount(0);
     await card(page, cafe).click();
     await expect(page.getByRole("heading", { level: 1, name: cafe.title })).toBeVisible();
 

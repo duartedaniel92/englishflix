@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/link-pending";
 import { StartTrackButton } from "@/components/start-track-button";
 import { Thumbnail } from "@/components/thumbnail";
 import type { Season, SeasonProgress } from "@/lib/catalog-data";
@@ -15,7 +16,16 @@ export function SeasonStatus({ state, progress }: { state: Season["state"]; prog
         <p>
           Episódios concluídos: {done.completed} de {done.total}.
         </p>
-        {next && <p>Próximo: {next.title}</p>}
+        {next && (
+          <Link
+            href={`/episodios/${next.id}`}
+            prefetch={false}
+            className="relative mt-2 grid min-h-11 content-center justify-self-start rounded-md bg-primary px-4 font-medium text-primary-foreground wrap-anywhere"
+          >
+            {`${next.position_s > 0 ? "Continuar" : "Começar"}: ${next.title}`}
+            <LinkPending />
+          </Link>
+        )}
       </div>
     );
   }
@@ -34,8 +44,9 @@ export function SeasonStatus({ state, progress }: { state: Season["state"]; prog
       <p>
         Ela abre quando você passar na prova de{" "}
         {/* Sem prefetch, como no card da temporada. */}
-        <Link href={`/temporadas/${previous.id}`} prefetch={false} className="underline">
+        <Link href={`/temporadas/${previous.id}`} prefetch={false} className="relative underline">
           {previous.title}
+          <LinkPending />
         </Link>
         .
       </p>
@@ -73,8 +84,8 @@ export function ExamCard({ exam, passScore }: { exam: ExamStatus; passScore: num
   );
 }
 
-/** Episódios da temporada, com o crédito do canal. Ainda não abrem: o player é da Fase 5. */
-export function EpisodeList({ episodes }: { episodes: SeasonProgress["episodes"] }) {
+/** Episódios da temporada, com o crédito do canal. Abrem o player quando a temporada está liberada e o vídeo no ar. */
+export function EpisodeList({ episodes, playable }: { episodes: SeasonProgress["episodes"]; playable: boolean }) {
   return (
     <section aria-labelledby="episodios" className="grid min-w-0 gap-4">
       <h2 id="episodios" className="text-xl font-semibold">
@@ -90,9 +101,14 @@ export function EpisodeList({ episodes }: { episodes: SeasonProgress["episodes"]
                 <Thumbnail src={episode.thumbnail_url} />
                 <div className="grid content-start gap-1">
                   {/* Pela lista, e não pelo position: rascunho escondido deixaria um buraco na conta. */}
-                  <p className="font-medium wrap-anywhere">
-                    {index + 1}. {episode.title}
-                  </p>
+                  {playable && !episode.is_broken ? (
+                    <Link href={`/episodios/${episode.id}`} prefetch={false} className="relative flex min-h-11 items-center font-medium underline wrap-anywhere">
+                      {`${index + 1}. ${episode.title}`}
+                      <LinkPending />
+                    </Link>
+                  ) : (
+                    <p className="font-medium wrap-anywhere">{`${index + 1}. ${episode.title}`}</p>
+                  )}
                   <p className="text-sm opacity-70">
                     <a href={episode.channel_url} target="_blank" rel="noopener noreferrer" className="underline">
                       {episode.channel_name}

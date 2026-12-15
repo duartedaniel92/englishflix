@@ -4,7 +4,7 @@ import { signOut } from "@/app/actions/auth";
 import { ROW_TITLES, SeasonRow, SeasonRowsSkeleton } from "@/components/catalog";
 import { StartTrackButton } from "@/components/start-track-button";
 import { getSession, requireSession } from "@/lib/auth";
-import { loadCatalog, loadSeasonList } from "@/lib/catalog-data";
+import { loadCatalog, loadContinueWatching, loadSeasonList } from "@/lib/catalog-data";
 
 // O preenchimento dá 44 px de toque até ao "Sair"; a margem negativa do menu deixa o texto alinhado com a página.
 const MENU_ITEM = "px-2.5 py-3 underline-offset-4 hover:underline";
@@ -64,7 +64,7 @@ async function HomeRows() {
   const { supabase } = await requireSession();
   const [{ seasons, categories }, continueWatching, recommended, launches, popular, myList] = await Promise.all([
     loadCatalog(supabase),
-    loadSeasonList(supabase, "continue_watching"),
+    loadContinueWatching(supabase),
     loadSeasonList(supabase, "recommended_seasons"),
     loadSeasonList(supabase, "launch_seasons"),
     loadSeasonList(supabase, "popular_seasons"),
