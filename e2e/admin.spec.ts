@@ -198,6 +198,7 @@ test("admin publica uma temporada completa só pelo painel", async ({ page }) =>
     await report.getByRole("button", { name: "Marcar episódio como quebrado" }).click();
     await expect(report.getByRole("button", { name: "Tirar a marca de quebrado" })).toBeVisible();
     await report.getByRole("button", { name: "Resolver" }).click();
-    await expect(page.getByText("Nenhuma denúncia aberta.")).toBeVisible();
+    // Só a própria denúncia: as specs rodam juntas no mesmo banco, e a do player pode estar aberta agora.
+    await expect(report).toHaveCount(0);
   });
 });
