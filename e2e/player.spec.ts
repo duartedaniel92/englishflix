@@ -96,7 +96,16 @@ test("o player abre no ponto salvo, sem nada barrado pela CSP", async ({ page })
   await expect(page.getByRole("link", { name: "Canal do Player" })).toHaveAttribute("href", "https://www.youtube.com/@player");
   await expect(page.getByText("Parou em 1:35")).toBeVisible();
 
-  await page.getByRole("button", { name: "Continuar de 1:35" }).click();
+  // Pelo teclado, a capa mostra o foco: o quadro do vídeo corta o que passar da borda dela.
+  const cover = page.getByRole("button", { name: "Continuar de 1:35" });
+  await expect(cover.locator("img")).toHaveJSProperty("complete", true);
+  const unfocused = await cover.screenshot();
+  await page.getByRole("link", { name: "Canal do Player" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(cover).toBeFocused();
+  expect((await cover.screenshot()).equals(unfocused)).toBe(false);
+
+  await cover.click();
   await expect(page.locator(`iframe[src="https://www.youtube-nocookie.com/embed/${VIDEO}"]`)).toBeVisible();
   // 95 s no trecho + os 20 s em que ele começa no vídeo.
   expect(await fakePlayer(page).options()).toMatchObject({

@@ -304,7 +304,8 @@ export function EpisodePlayer({
               setStatus("");
               setStarted(true);
             }}
-            className="relative block size-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            // Contorno para dentro: o quadro do vídeo (overflow-hidden) corta o que passa da borda.
+            className="relative block size-full rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
             <Thumbnail src={thumbnail} eager />
             <span className="absolute inset-0 grid place-items-center">
