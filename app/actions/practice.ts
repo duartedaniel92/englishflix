@@ -4,7 +4,18 @@ import { revalidatePath } from "next/cache";
 import { isId } from "@/lib/admin-rules";
 import { getSession } from "@/lib/auth";
 import { EPISODE_UNAVAILABLE, NOT_AUTHENTICATED } from "@/lib/player-rules";
-import { practiceErrorMessage, quizAnswers, quizResultSchema, WRITING_TOO_LONG, writingSchema, type QuizResult } from "@/lib/practice-rules";
+import {
+  gradeSchema,
+  nextReviewLabel,
+  practiceErrorMessage,
+  quizAnswers,
+  quizResultSchema,
+  REVIEW_INVALID,
+  reviewResultSchema,
+  WRITING_TOO_LONG,
+  writingSchema,
+  type QuizResult,
+} from "@/lib/practice-rules";
 import { rateLimited } from "@/lib/rate-limit";
 
 // As tarefas usam getSession, sem redirect: com a sessão vencida, a tela avisa e as respostas e o texto ficam.
@@ -15,6 +26,7 @@ export type QuizState = { message?: string; result?: QuizResult; answers?: Recor
 export type TaskState = { message?: string; done?: boolean } | undefined;
 /** saved é o texto gravado: o "Texto salvo." some quando o aluno muda o texto depois de salvar. */
 export type WritingState = { message?: string; saved?: string } | undefined;
+export type ReviewResult = { message?: string; label?: string };
 
 const SESSION_EXPIRED = NOT_AUTHENTICATED.body.message;
 
@@ -67,4 +79,17 @@ export async function saveWriting(episodeId: string, _: WritingState, formData: 
   if (message) return { message };
   revalidatePath(`/episodios/${episodeId}`);
   return { saved: parsed.data };
+}
+
+/** Revisão de uma carta: o banco aplica o SM-2, dá o XP do dia e diz quando ela volta. */
+export async function reviewFlashcard(vocabularyId: string, grade: number): Promise<ReviewResult> {
+  if (!isId(vocabularyId) || !gradeSchema.safeParse(grade).success) return { message: REVIEW_INVALID };
+  const session = await getSession();
+  if (!session) return { message: SESSION_EXPIRED };
+
+  const { data, error } = await session.supabase.rpc("review_flashcard", { p_vocabulary_id: vocabularyId, p_grade: grade });
+  if (error) return { message: practiceErrorMessage(error) };
+  const result = reviewResultSchema.safeParse(data);
+  if (!result.success) return { message: practiceErrorMessage({}) };
+  return { label: nextReviewLabel(result.data.interval_days) };
 }

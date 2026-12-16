@@ -1,5 +1,5 @@
 import { must } from "./admin-data";
-import { quizQuestionSchema, type QuizQuestion } from "./practice-rules";
+import { flashcardSchema, quizQuestionSchema, type Flashcard, type QuizQuestion } from "./practice-rules";
 import type { createClient } from "./supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -28,4 +28,9 @@ export async function loadEpisodeTasks(supabase: Client, episodeId: string): Pro
     shadowingDone: progress.data?.shadowing_done ?? false,
     writingText: progress.data?.writing_text ?? "",
   };
+}
+
+/** Cartas da revisão de agora (até 20): as vencidas primeiro, depois as novas. */
+export async function loadDueFlashcards(supabase: Client): Promise<Flashcard[]> {
+  return flashcardSchema.array().parse(must(await supabase.rpc("due_flashcards")));
 }

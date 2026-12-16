@@ -133,26 +133,34 @@ function EpisodeTabs({ episode, tasks }: { episode: EpisodeView["episode"]; task
         {
           id: "vocabulario",
           title: "Vocabulário",
-          content:
-            tasks.vocabulary.length === 0 ? (
-              <p>Este episódio ainda não tem vocabulário.</p>
-            ) : (
-              <dl className="grid gap-4">
-                {tasks.vocabulary.map((word) => (
-                  <div key={word.id} className="grid gap-0.5">
-                    <dt lang="en" className="font-medium wrap-anywhere">
-                      {word.term}
-                    </dt>
-                    <dd className="wrap-anywhere">{word.definition_pt}</dd>
-                    {word.example && (
-                      <dd lang="en" className="text-sm opacity-70 wrap-anywhere">
-                        {word.example}
-                      </dd>
-                    )}
-                  </div>
-                ))}
-              </dl>
-            ),
+          content: (
+            <>
+              {tasks.vocabulary.length === 0 ? (
+                <p>Este episódio ainda não tem vocabulário.</p>
+              ) : (
+                <dl className="grid gap-4">
+                  {tasks.vocabulary.map((word) => (
+                    <div key={word.id} className="grid gap-0.5">
+                      <dt lang="en" className="font-medium wrap-anywhere">
+                        {word.term}
+                      </dt>
+                      <dd className="wrap-anywhere">{word.definition_pt}</dd>
+                      {word.example && (
+                        <dd lang="en" className="text-sm opacity-70 wrap-anywhere">
+                          {word.example}
+                        </dd>
+                      )}
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {/* As palavras dos episódios começados viram cartas da revisão. */}
+              <Link href="/revisao" prefetch={false} className="relative -mx-2.5 justify-self-start px-2.5 py-3 font-medium underline">
+                Revisar flashcards
+                <LinkPending />
+              </Link>
+            </>
+          ),
         },
         { id: "escrita", title: "Escrita", content: <WritingForm episodeId={episode.id} text={tasks.writingText} /> },
       ]}
