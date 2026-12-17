@@ -1,6 +1,6 @@
 # ARCHITECTURE — EnglishFlix
 
-Status: Fase 4 (catálogo do aluno). Atualização: 10/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
+Status: Fase 6 (tarefas do episódio). Atualização: 16/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
 
 Decisões registradas em [`adr/`](adr/). Fonte da especificação: [PROMPT_MESTRE.md](PROMPT_MESTRE.md) §2, §5, §6 e §8.
 
@@ -82,6 +82,15 @@ O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (sc
 **Advisor 0029 (WARN, aceito):** o Supabase avisa que as 9 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `review_flashcard`, `start_exam`, `submit_exam`, `delete_my_account`, `popular_seasons` e `search_seasons`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto ou, nas duas do catálogo, leem o que ele não lê direto (o progresso dos outros, só para contar) e usam funções que ele não chama. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
 
 As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. Paginar por cursor quando uma delas passar disso (marcado com `shortcut:` no código).
+
+## Tarefas do episódio (implementado, Fase 6)
+
+- **Abas:** abaixo do player, `components/tabs.tsx` (padrão de abas acessível, feito à mão): Tarefas (o que falta para concluir, quiz e shadowing), Vocabulário e Escrita. Os painéis ficam montados, e o que o aluno digitou numa aba fica quando ele troca. Temporada bloqueada não mostra as abas.
+- **Ações:** Server Actions em `app/actions/practice.ts` (`submitQuiz`, `markShadowing`, `saveWriting` e `reviewFlashcard`). Cada uma confere o UUID, valida com zod (`lib/practice-rules.ts`) e usa `getSession` sem redirecionar: com a sessão vencida, a tela avisa, e as respostas e o texto ficam. A escrita usa o rate limit do login. Shadowing e escrita gravam direto em `episode_progress` (privilégio de coluna e RLS); o quiz e a revisão passam pelas funções.
+- **Sem rede:** as ações das abas passam pelo `offlineSafe` (`lib/offline-action.ts`), que devolve o aviso. Sem ele, a chamada que falha no navegador leva o React ao `error.tsx`, que toma a página (o texto digitado some e o vídeo para).
+- **Quiz:** rádios sem controle. O React 19 limpa o formulário depois da ação, e o rádio controlado voltaria ao estado da montagem; a ação devolve as respostas, e o `defaultChecked` as marca de novo.
+- **Conclusão na tela:** o player relê a página (`router.refresh()`) quando o vídeo assistido ou a conclusão mudam, e a lista do que falta se atualiza sem recarregar.
+- **Revisão:** `/revisao` lê o baralho pelo `due_flashcards` e mostra uma carta por vez; o foco vai para a resposta e, depois da nota, para a próxima carta.
 
 ## Player e progresso (implementado, Fase 5)
 
