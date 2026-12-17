@@ -1188,6 +1188,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      due_flashcards: { Args: { p_limit?: number }; Returns: Json }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       launch_seasons: {
         Args: Record<PropertyKey, never>
@@ -1302,6 +1303,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      review_flashcard: {
+        Args: { p_grade: number; p_vocabulary_id: string }
+        Returns: Json
       }
       search_seasons: {
         Args: { p_query: string }

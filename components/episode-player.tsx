@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Thumbnail } from "@/components/thumbnail";
@@ -165,6 +166,10 @@ export function EpisodePlayer({
   const played = useRef(false);
   const furthest = useRef(0);
   const startAt = useRef(0);
+  // O último vídeo assistido e conclusão conhecidos: quando mudam, a página relê a lista do que falta para concluir.
+  const known = useRef({ watched, completed });
+  // refresh é estável (o roteador do app é um só): pode entrar nas dependências sem recriar o player.
+  const { refresh } = useRouter();
 
   const key = pendingKey(episodeId);
   const url = `/episodios/${episodeId}/progresso`;
@@ -181,7 +186,12 @@ export function EpisodePlayer({
             clearPending(key, pending.at);
             const saved = savedSchema.safeParse(data);
             if (saved.success) {
-              setProgress({ position: pending.position_s, watched: saved.data.watched_pct >= minWatchedPct, completed: saved.data.completed });
+              const next = { watched: saved.data.watched_pct >= minWatchedPct, completed: saved.data.completed };
+              setProgress({ position: pending.position_s, ...next });
+              if (next.watched !== known.current.watched || next.completed !== known.current.completed) {
+                known.current = next;
+                refresh();
+              }
             }
             setStatus(SAVED);
             return;
@@ -191,7 +201,7 @@ export function EpisodePlayer({
         })
         .catch(() => setStatus(OFFLINE));
     },
-    [key, url, minWatchedPct],
+    [key, url, minWatchedPct, refresh],
   );
 
   const save = useCallback(
@@ -290,7 +300,8 @@ export function EpisodePlayer({
   }, [started, videoId, startS, endS, save]);
 
   const resume = resumePoint(progress.position, clipS);
-  const mark = progressMark(progress);
+  // A conclusão também chega pela página (o quiz conclui o episódio): vale a mais nova das duas.
+  const mark = progressMark({ position: progress.position, watched: watched || progress.watched, completed: completed || progress.completed });
   return (
     <div className="grid gap-3">
       <div className="aspect-video w-full overflow-hidden rounded-md bg-black">

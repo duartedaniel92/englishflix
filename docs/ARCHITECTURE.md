@@ -1,6 +1,6 @@
 # ARCHITECTURE — EnglishFlix
 
-Status: Fase 4 (catálogo do aluno). Atualização: 10/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
+Status: Fase 6 (tarefas do episódio). Atualização: 16/12/2026. Marcação: **implementado** (existe e foi verificado) ou **planejado** (fase indicada).
 
 Decisões registradas em [`adr/`](adr/). Fonte da especificação: [PROMPT_MESTRE.md](PROMPT_MESTRE.md) §2, §5, §6 e §8.
 
@@ -65,6 +65,8 @@ Funções do aluno (RPC no schema `public`; `SECURITY DEFINER` com `search_path`
 | `start_track()` | Libera a primeira temporada publicada da trilha ("começar do zero") |
 | `record_progress(episode, position_s, watched_pct)` | Salva a posição; o assistido nunca diminui e não passa de 2× o tempo real desde o primeiro registro, mais 30 s |
 | `submit_quiz(episode, answers)` | Corrige, guarda a melhor nota e devolve a opção certa (é prática) |
+| `due_flashcards(limit)` | Cartas para revisar: o vocabulário dos episódios que o aluno começou e ainda pode estudar, vencidas primeiro e depois as novas, na ordem da trilha (20 por padrão, no máximo 50; `security invoker`: o RLS vale) |
+| `review_flashcard(vocabulary, grade)` | SM-2 simplificado (notas 0 a 3), 1 XP por carta por dia e streak; carta que ainda não venceu não muda ([ADR 0007](adr/0007-flashcards-sm2.md)) |
 | `start_exam(season)` | Sorteia as questões (só as de gabarito válido para o tipo) e as entrega sem a resposta, ou retoma a tentativa aberta da temporada |
 | `submit_exam(attempt, answers)` | Corrige, com a nota arredondada para baixo; passou, conclui a temporada, libera a seguinte e rende XP (a reprovada não rende). Devolve só se acertou cada questão |
 | `launch_seasons()`, `continue_watching()`, `recommended_seasons()`, `my_list_seasons()` | Fileiras da home, já na ordem (`security invoker`: o RLS vale) |
@@ -75,11 +77,20 @@ Funções do aluno (RPC no schema `public`; `SECURITY DEFINER` com `search_path`
 
 O episódio conclui com `min_watched_pct` do vídeo e o quiz feito. Internas (schema `private`, sem execute para o aluno): `award_xp`, `touch_streak`, `complete_episode`, `unlock_next_season`, `normalize_answer`; `is_admin` e `can_study` são usadas pelo RLS.
 
-**Erros das funções:** exceção com um código em inglês na mensagem: `not_authenticated`, `track_unavailable`, `episode_unavailable`, `quiz_unavailable`, `season_locked`, `exam_in_progress`, `exam_cooldown`, `exam_not_eligible`, `exam_unavailable`, `attempt_not_open`. O app traduz para o contrato único `{ code, message }`, em PT-BR e sem vazar detalhe interno. Uma tentativa vencida bloqueia a próxima (`exam_in_progress`) até o app enviá-la com `submit_exam`, que corrige o rascunho salvo a tempo.
+**Erros das funções:** exceção com um código em inglês na mensagem: `not_authenticated`, `track_unavailable`, `episode_unavailable`, `quiz_unavailable`, `season_locked`, `exam_in_progress`, `exam_cooldown`, `exam_not_eligible`, `exam_unavailable`, `attempt_not_open`, `invalid_grade`, `flashcard_unavailable`. O app traduz para o contrato único `{ code, message }`, em PT-BR e sem vazar detalhe interno. Uma tentativa vencida bloqueia a próxima (`exam_in_progress`) até o app enviá-la com `submit_exam`, que corrige o rascunho salvo a tempo.
 
-**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 8 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `start_exam`, `submit_exam`, `delete_my_account`, `popular_seasons` e `search_seasons`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto ou, nas duas do catálogo, leem o que ele não lê direto (o progresso dos outros, só para contar) e usam funções que ele não chama. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
+**Advisor 0029 (WARN, aceito):** o Supabase avisa que as 9 RPCs `SECURITY DEFINER` (`start_track`, `record_progress`, `submit_quiz`, `review_flashcard`, `start_exam`, `submit_exam`, `delete_my_account`, `popular_seasons` e `search_seasons`) podem ser chamadas pelo aluno logado. É o desenho: o aluno precisa chamá-las, e elas gravam colunas que ele não grava direto ou, nas duas do catálogo, leem o que ele não lê direto (o progresso dos outros, só para contar) e usam funções que ele não chama. Não revogar o `execute` para silenciar o aviso; cada função valida a sessão e a regra por dentro, e o schema `private` não é exposto pela API.
 
 As listas têm limite fixo, sem "ver mais": 20 cards por fileira e 30 na busca. Paginar por cursor quando uma delas passar disso (marcado com `shortcut:` no código).
+
+## Tarefas do episódio (implementado, Fase 6)
+
+- **Abas:** abaixo do player, `components/tabs.tsx` (padrão de abas acessível, feito à mão): Tarefas (o que falta para concluir, quiz e shadowing), Vocabulário e Escrita. Os painéis ficam montados, e o que o aluno digitou numa aba fica quando ele troca. Temporada bloqueada não mostra as abas.
+- **Ações:** Server Actions em `app/actions/practice.ts` (`submitQuiz`, `markShadowing`, `saveWriting` e `reviewFlashcard`). Cada uma confere o UUID, valida com zod (`lib/practice-rules.ts`) e usa `getSession` sem redirecionar: com a sessão vencida, a tela avisa, e as respostas e o texto ficam. A escrita usa o rate limit do login. Shadowing e escrita gravam direto em `episode_progress` (privilégio de coluna e RLS); o quiz e a revisão passam pelas funções.
+- **Sem rede:** as ações das abas passam pelo `offlineSafe` (`lib/offline-action.ts`), que devolve o aviso. Sem ele, a chamada que falha no navegador leva o React ao `error.tsx`, que toma a página (o texto digitado some e o vídeo para).
+- **Quiz:** rádios sem controle. O React 19 limpa o formulário depois da ação, e o rádio controlado voltaria ao estado da montagem; a ação devolve as respostas, e o `defaultChecked` as marca de novo.
+- **Conclusão na tela:** o player relê a página (`router.refresh()`) quando o vídeo assistido ou a conclusão mudam, e a lista do que falta se atualiza sem recarregar.
+- **Revisão:** `/revisao` lê o baralho pelo `due_flashcards` e mostra uma carta por vez; o foco vai para a resposta e, depois da nota, para a próxima carta.
 
 ## Player e progresso (implementado, Fase 5)
 

@@ -41,6 +41,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <Link href="/busca" className={MENU_ITEM}>
             Buscar
           </Link>
+          <Link href="/revisao" className={MENU_ITEM}>
+            Revisão
+          </Link>
           <Link href="/perfil" className={MENU_ITEM}>
             Perfil
           </Link>
