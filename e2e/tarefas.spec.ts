@@ -4,6 +4,7 @@ import { fakePlayer, routeYouTube } from "./youtube-player-fake";
 
 const VIDEO = "e2eTasks001";
 const WRITTEN = "We caught up after class.\nIt was nice small talk.";
+const OFFLINE = "Não deu para salvar. Confira sua conexão e tente de novo.";
 
 type Seed = Awaited<ReturnType<typeof seedSeason>>;
 
@@ -123,6 +124,13 @@ test("o episódio só conclui com o vídeo e o quiz", async ({ page }) => {
   const quiz = page.getByRole("form", { name: "Quiz do episódio" });
   await quiz.getByRole("group", { name: "1. How do you greet a friend?" }).getByLabel("Hey, how's it going?").check();
   await quiz.getByRole("group", { name: "2. What does 'catch up' mean?" }).getByLabel("Run after someone").check();
+  // Sem rede: a tela avisa, e as respostas continuam marcadas (antes, o error.tsx tomava a página).
+  await page.context().setOffline(true);
+  await quiz.getByRole("button", { name: "Enviar respostas" }).click();
+  await expect(quiz.getByRole("alert")).toHaveText(OFFLINE);
+  await expect(quiz.getByLabel("Hey, how's it going?")).toBeChecked();
+  await expect(quiz.getByLabel("Run after someone")).toBeChecked();
+  await page.context().setOffline(false);
   await quiz.getByRole("button", { name: "Enviar respostas" }).click();
 
   await expect(quiz.getByRole("status")).toHaveText("Você acertou 1 de 2 (50%).");
@@ -171,6 +179,14 @@ test("shadowing e escrita ficam salvos", async ({ page, context }) => {
   await page.reload();
   await tab(page, "Escrita").click();
   await expect(text).toHaveValue(WRITTEN);
+
+  // Sem rede: a tela avisa, e o texto continua na caixa.
+  await context.setOffline(true);
+  await text.fill("Written while the signal was gone.");
+  await writing.getByRole("button", { name: "Salvar texto" }).click();
+  await expect(writing.getByRole("alert")).toHaveText(OFFLINE);
+  await expect(text).toHaveValue("Written while the signal was gone.");
+  await context.setOffline(false);
 
   // Sem a sessão: a tela avisa, e o texto novo continua na caixa.
   await context.clearCookies();

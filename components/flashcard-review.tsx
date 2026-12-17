@@ -4,9 +4,8 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { reviewFlashcard } from "@/app/actions/practice";
+import { OFFLINE } from "@/lib/offline-action";
 import { GRADES, type Flashcard } from "@/lib/practice-rules";
-
-const OFFLINE = "Não deu para salvar. Confira sua conexão e tente de novo.";
 
 /** Revisão das cartas, uma por vez: o aluno pensa, vê a resposta e diz como foi. O banco agenda a volta (SM-2). */
 export function FlashcardReview({ cards }: { cards: Flashcard[] }) {

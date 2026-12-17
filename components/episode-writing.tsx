@@ -2,11 +2,12 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { saveWriting } from "@/app/actions/practice";
+import { OFFLINE, offlineSafe } from "@/lib/offline-action";
 import { WRITING_CHECKLIST, WRITING_MAX } from "@/lib/practice-rules";
 
 /** Escrita livre sobre o episódio, sem correção automática: o aluno revisa com a lista. */
 export function WritingForm({ episodeId, text }: { episodeId: string; text: string }) {
-  const action = useMemo(() => saveWriting.bind(null, episodeId), [episodeId]);
+  const action = useMemo(() => offlineSafe(saveWriting.bind(null, episodeId), () => ({ message: OFFLINE })), [episodeId]);
   const [state, formAction, pending] = useActionState(action, undefined);
   // Controlada: o React mantém o texto depois do envio, inclusive quando a sessão venceu.
   const [value, setValue] = useState(text);

@@ -2,13 +2,18 @@
 
 import { useActionState, useMemo } from "react";
 import { markShadowing, submitQuiz } from "@/app/actions/practice";
-import { QUIZ_FIELD, SHADOWING_STEPS, type QuizQuestion } from "@/lib/practice-rules";
+import { OFFLINE, offlineSafe } from "@/lib/offline-action";
+import { QUIZ_FIELD, quizAnswers, SHADOWING_STEPS, type QuizQuestion } from "@/lib/practice-rules";
 
 const BUTTON = "h-11 rounded-md bg-primary px-4 font-medium text-primary-foreground disabled:opacity-60";
 
 /** Quiz do episódio: o servidor corrige e devolve a opção certa de cada questão (é prática; o gabarito da prova não sai). */
 export function QuizForm({ episodeId, questions, bestScore }: { episodeId: string; questions: QuizQuestion[]; bestScore: number | null }) {
-  const action = useMemo(() => submitQuiz.bind(null, episodeId), [episodeId]);
+  // Sem rede, as respostas voltam junto com o aviso, para os rádios continuarem marcados.
+  const action = useMemo(
+    () => offlineSafe(submitQuiz.bind(null, episodeId), (form) => ({ message: OFFLINE, answers: quizAnswers(form) })),
+    [episodeId],
+  );
   const [state, formAction, pending] = useActionState(action, undefined);
   if (questions.length === 0) return <p>Este episódio não tem quiz.</p>;
 
@@ -75,7 +80,7 @@ export function QuizForm({ episodeId, questions, bestScore }: { episodeId: strin
 
 /** Shadowing: o aluno fala junto com o vídeo e marca que fez. Não grava voz e não conta para concluir. */
 export function ShadowingTask({ episodeId, done }: { episodeId: string; done: boolean }) {
-  const action = useMemo(() => markShadowing.bind(null, episodeId), [episodeId]);
+  const action = useMemo(() => offlineSafe(markShadowing.bind(null, episodeId), () => ({ message: OFFLINE })), [episodeId]);
   const [state, formAction, pending] = useActionState(action, undefined);
   return (
     <div className="grid gap-3">
